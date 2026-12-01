@@ -176,6 +176,39 @@ class SiteText(models.Model):
         return self.key
 
 
+class GuideVideo(models.Model):
+    """Vidéo « Comment ça marche ? » montrée dans l'app (espace client ou professionnel, par langue).
+    Gérée dans l'administration : remplacer le fichier suffit, l'app n'a pas besoin d'être mise à jour."""
+
+    class Audience(models.TextChoices):
+        CLIENT = "client", _("Client")
+        PRO = "pro", _("Professionnel")
+
+    class Language(models.TextChoices):
+        FR = "fr", _("Français")
+        AR = "ar", _("العربية")
+        EN = "en", _("English")
+
+    audience = models.CharField(_("espace"), max_length=10, choices=Audience.choices)
+    language = models.CharField(_("langue"), max_length=2, choices=Language.choices)
+    title = models.CharField(_("titre"), max_length=120, blank=True)
+    file = models.FileField(_("vidéo (MP4)"), upload_to="guide_videos/")
+    duration_seconds = models.PositiveIntegerField(_("durée (secondes)"), null=True, blank=True)
+    is_active = models.BooleanField(_("visible dans l'app"), default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("vidéo explicative")
+        verbose_name_plural = _("vidéos explicatives")
+        ordering = ("audience", "language")
+        constraints = [
+            models.UniqueConstraint(fields=["audience", "language"], name="one_guide_video_per_audience_language"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_audience_display()} · {self.get_language_display()}"
+
+
 class DailyVisit(models.Model):
     """Une ligne par personne, par jour et par application : statistiques de fréquentation.
 

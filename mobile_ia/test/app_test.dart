@@ -9,6 +9,7 @@ import 'package:ttb_mobile/api/api_client.dart';
 import 'package:ttb_mobile/flavor.dart';
 import 'package:ttb_mobile/l10n.dart';
 import 'package:ttb_mobile/main.dart';
+import 'package:ttb_mobile/screens/guide_video.dart';
 import 'package:ttb_mobile/state/session.dart';
 import 'package:ttb_mobile/widgets/floating_services.dart';
 
@@ -89,6 +90,23 @@ void main() {
     expect(find.text('Phone number'), findsOneWidget);
     expect(Directionality.of(tester.element(find.text('Continue'))), TextDirection.ltr);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('carte « Comment ça marche ? » (vidéo) en français et en arabe', (tester) async {
+    for (final (lang, title, sub) in [
+      ('fr', 'Comment ça marche ?', 'Vidéo de 3 min : recevoir des clients, envoyer des devis, vos points'),
+      ('ar', 'كيف يعمل التطبيق؟', 'فيديو قصير: استقبل الزبائن، أرسل العروض، نقاطك'),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+        locale: Locale(lang),
+        supportedLocales: const [Locale('fr'), Locale('ar'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: const Scaffold(body: GuideVideoCard(audience: 'pro')),
+      ));
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(sub), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    }
   });
 
   testWidgets('noms des services dans les trois langues', (tester) async {

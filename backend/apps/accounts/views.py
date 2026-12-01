@@ -387,6 +387,34 @@ def landing(request):
     })
 
 
+class GuideVideoView(APIView):
+    """GET /api/auth/guide-videos/?audience=client|pro&language=fr|ar|en
+    Vidéo « Comment ça marche ? » de l'espace demandé, dans la langue demandée (sinon en français).
+    Publique : on peut la regarder avant de créer un compte."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        from .models import GuideVideo
+
+        audience = request.query_params.get("audience")
+        if audience not in GuideVideo.Audience.values:
+            return Response({"detail": "Paramètre « audience » invalide (client ou pro)."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        language = request.query_params.get("language", "fr")
+        videos = {v.language: v for v in GuideVideo.objects.filter(audience=audience, is_active=True)}
+        video = videos.get(language) or videos.get("fr") or next(iter(videos.values()), None)
+        if video is None:
+            return Response({"detail": "Aucune vidéo pour le moment."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            "audience": video.audience,
+            "language": video.language,
+            "title": video.title,
+            "url": request.build_absolute_uri(video.file.url),
+            "duration_seconds": video.duration_seconds,
+        })
+
+
 def privacy_policy(request):
     """Page publique « Politique de confidentialité » (français, arabe, anglais), liée depuis l'app."""
     ai_abroad = bool(getattr(settings, "AI_ENABLED", False))

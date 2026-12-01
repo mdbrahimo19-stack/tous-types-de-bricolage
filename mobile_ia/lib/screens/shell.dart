@@ -8,6 +8,7 @@ import '../push.dart';
 import '../state/session.dart';
 import '../widgets/common.dart';
 import 'client.dart';
+import 'guide_video.dart';
 import 'points.dart';
 import 'provider.dart';
 import 'shared.dart';
@@ -136,6 +137,12 @@ class ProfileScreen extends StatelessWidget {
               context,
               () => session.asProvider ? session.setRole('client') : session.becomeProvider(),
             ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.ondemand_video_outlined),
+            title: Text(context.tr('guide_title')),
+            subtitle: Text(context.tr(session.asProvider ? 'guide_sub_pro' : 'guide_sub_client')),
+            onTap: () => openGuideVideo(context, session.asProvider ? 'pro' : 'client'),
           ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),

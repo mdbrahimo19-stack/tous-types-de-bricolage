@@ -3,7 +3,23 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import ClientProfile, DailyVisit, DeviceToken, PhoneOTP, PortfolioPhoto, ProviderProfile, SiteText, User
+from .models import (
+    ClientProfile, DailyVisit, DeviceToken, GuideVideo, PhoneOTP, PortfolioPhoto, ProviderProfile, SiteText, User,
+)
+
+
+@admin.register(GuideVideo)
+class GuideVideoAdmin(admin.ModelAdmin):
+    """Vidéos « Comment ça marche ? » de l'app : une par espace (client / professionnel) et par langue.
+    Pour changer une vidéo (ex. version avec une vraie voix) : ouvrir la ligne et choisir le nouveau fichier MP4."""
+
+    list_display = ("__str__", "title", "is_active", "updated_at", "watch")
+    list_filter = ("audience", "language", "is_active")
+    list_editable = ("is_active",)
+
+    @admin.display(description="Voir")
+    def watch(self, obj):
+        return format_html('<a href="{}" target="_blank" rel="noopener">▶ Regarder</a>', obj.file.url) if obj.file else "—"
 
 
 @admin.register(User)

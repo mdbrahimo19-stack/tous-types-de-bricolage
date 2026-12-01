@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/common.dart';
+import 'guide_video.dart';
 import 'provider_profile.dart';
 import 'shared.dart';
 
@@ -157,7 +158,11 @@ class ClientHomeScreen extends StatelessWidget {
                   ]),
                 ]),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
+
+              // --- vidéo « Comment ça marche ? »
+              const GuideVideoCard(audience: 'client'),
+              const SizedBox(height: 18),
 
               // --- services
               Row(children: [
