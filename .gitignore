@@ -28,3 +28,6 @@ Thumbs.db
 google-services.json
 GoogleService-Info.plist
 deploy/secrets/
+# vidéos explicatives : outils installés et fichiers générés (voix, images, MP4)
+marketing/videos/node_modules/
+marketing/videos/out/
