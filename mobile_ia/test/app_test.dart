@@ -34,6 +34,13 @@ void main() {
     await tester.pumpWidget(ChangeNotifierProvider.value(value: session, child: const TtbApp()));
     await tester.pump();
     expect(find.text('Je cherche un professionnel'), findsOneWidget);
+    // barre des langues dès le premier écran
+    await tester.tap(find.text('العربية'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('أبحث عن مهني'), findsOneWidget);
+    expect(session.locale, 'ar');
+    await tester.tap(find.text('Français'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Je suis professionnel (artisan, prestataire)'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(session.role, 'pro');
