@@ -1,12 +1,15 @@
 import 'dart:ui' show AccessibilityFeatures;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ttb_mobile/api/api_client.dart';
 import 'package:ttb_mobile/flavor.dart';
+import 'package:ttb_mobile/l10n.dart';
 import 'package:ttb_mobile/main.dart';
+import 'package:ttb_mobile/screens/guide_video.dart';
 import 'package:ttb_mobile/state/session.dart';
 import 'package:ttb_mobile/widgets/floating_services.dart';
 
@@ -31,6 +34,13 @@ void main() {
     await tester.pumpWidget(ChangeNotifierProvider.value(value: session, child: const TtbApp()));
     await tester.pump();
     expect(find.text('Je cherche un professionnel'), findsOneWidget);
+    // barre des langues dès le premier écran
+    await tester.tap(find.text('العربية'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('أبحث عن مهني'), findsOneWidget);
+    expect(session.locale, 'ar');
+    await tester.tap(find.text('Français'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Je suis professionnel (artisan, prestataire)'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(session.role, 'pro');
@@ -55,6 +65,9 @@ void main() {
     expect(find.text('Numéro de téléphone'), findsOneWidget);
     expect(find.byType(ServiceBubble), findsWidgets);
 
+    // menu des langues : Français · العربية · English
+    await tester.tap(find.text('Français'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
 
@@ -64,6 +77,59 @@ void main() {
       TextDirection.rtl,
     );
     expect(session.locale, 'ar');
+  });
+
+  testWidgets('connexion en anglais (gauche à droite, services traduits)', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue = _NoAnimations();
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    SharedPreferences.setMockInitialValues({});
+    final session = Session(ApiClient());
+
+    await tester.pumpWidget(ChangeNotifierProvider.value(value: session, child: const TtbApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Français'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    expect(session.locale, 'en');
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Phone number'), findsOneWidget);
+    expect(Directionality.of(tester.element(find.text('Continue'))), TextDirection.ltr);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('carte « Comment ça marche ? » (vidéo) en français et en arabe', (tester) async {
+    for (final (lang, title, sub) in [
+      ('fr', 'Comment ça marche ?', 'Vidéo de 3 min : recevoir des clients, envoyer des devis, vos points'),
+      ('ar', 'كيف يعمل التطبيق؟', 'فيديو قصير: استقبل الزبائن، أرسل العروض، نقاطك'),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+        locale: Locale(lang),
+        supportedLocales: const [Locale('fr'), Locale('ar'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: const Scaffold(body: GuideVideoCard(audience: 'pro')),
+      ));
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(sub), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+    }
+  });
+
+  testWidgets('noms des services dans les trois langues', (tester) async {
+    final names = <String, String>{};
+    for (final lang in ['fr', 'ar', 'en']) {
+      await tester.pumpWidget(MaterialApp(
+        locale: Locale(lang),
+        supportedLocales: const [Locale('fr'), Locale('ar'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: Builder(builder: (context) {
+          names[lang] = context.nameOf({'name_fr': 'Plomberie', 'name_ar': 'سباكة'});
+          return const SizedBox();
+        }),
+      ));
+    }
+    expect(names, {'fr': 'Plomberie', 'ar': 'سباكة', 'en': 'Plumbing'});
   });
 
   testWidgets('les services flottent et défilent sans erreur', (tester) async {

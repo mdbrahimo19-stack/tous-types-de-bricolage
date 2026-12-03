@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/common.dart';
+import 'guide_video.dart';
 import 'provider_profile.dart';
 import 'shared.dart';
 
@@ -157,7 +158,11 @@ class ClientHomeScreen extends StatelessWidget {
                   ]),
                 ]),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
+
+              // --- vidéo « Comment ça marche ? »
+              const GuideVideoCard(audience: 'client'),
+              const SizedBox(height: 18),
 
               // --- services
               Row(children: [
@@ -435,7 +440,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
         'description': '${_title.text.trim()}\n${_description.text.trim()}',
         'urgency': _urgency,
         if (_wilaya != null) 'wilaya': _wilaya,
-        'language': context.isArabic ? 'ar' : 'fr',
+        'language': context.lang,
       });
       if (mounted) setState(() => _estimate = (data as Map).cast<String, dynamic>());
     } catch (e) {
