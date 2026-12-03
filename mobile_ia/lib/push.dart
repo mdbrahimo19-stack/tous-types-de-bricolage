@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'api/api_client.dart';
@@ -43,7 +44,8 @@ class Push {
     // canal Android : priorité haute, sonnerie et vibration
     await _local.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // petite icône blanche (« B ») : Android n'affiche que la silhouette dans la barre d'état
+        android: AndroidInitializationSettings('@drawable/ic_stat_bricool'),
         iOS: DarwinInitializationSettings(),
       ),
     );
@@ -74,6 +76,7 @@ class Push {
             _channelName,
             importance: Importance.max,
             priority: Priority.max,
+            color: const Color(0xFFEE5A12),
             sound: _sound,
             vibrationPattern: _vibration,
             audioAttributesUsage: AudioAttributesUsage.notificationRingtone,
