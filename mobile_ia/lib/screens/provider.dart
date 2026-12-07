@@ -14,6 +14,7 @@ import '../widgets/avatar.dart';
 import '../widgets/common.dart';
 import '../widgets/portfolio.dart';
 import 'client.dart' show PriceEstimateCard;
+import 'guide_video.dart';
 import 'points.dart';
 import 'shared.dart';
 
@@ -29,6 +30,8 @@ class FeedScreen extends StatelessWidget {
     return Scaffold(
       body: Column(children: [
         const _ProHeader(),
+        // vidéo « Comment ça marche ? » (aussi pendant l'attente de validation)
+        const Padding(padding: EdgeInsets.fromLTRB(16, 12, 16, 0), child: GuideVideoCard(audience: 'pro')),
         Expanded(
           child: session.verificationStatus != 'approved'
               ? RefreshIndicator(
@@ -514,7 +517,7 @@ class _FeedDetailScreenState extends State<FeedDetailScreen> {
         'category': r['category'],
         'description': '${r['title']}\n${r['description']}',
         'urgency': r['urgency'],
-        'language': context.isArabic ? 'ar' : 'fr',
+        'language': context.lang,
       });
       if (mounted) setState(() => _estimate = (data as Map).cast<String, dynamic>());
     } catch (e) {

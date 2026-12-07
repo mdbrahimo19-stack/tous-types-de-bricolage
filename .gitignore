@@ -24,3 +24,10 @@ Thumbs.db
 # Secrets / service accounts
 *firebase*.json
 !firebase.example.json
+# fichiers Firebase de l'application (dépôt public : jamais dans Git, voir secrets GitHub)
+google-services.json
+GoogleService-Info.plist
+deploy/secrets/
+# vidéos explicatives : outils installés et fichiers générés (voix, images, MP4)
+marketing/videos/node_modules/
+marketing/videos/out/

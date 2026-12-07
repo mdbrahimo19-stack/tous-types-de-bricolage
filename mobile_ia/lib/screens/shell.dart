@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import '../config.dart';
 import '../l10n.dart';
 import '../privacy.dart';
+import '../push.dart';
 import '../state/session.dart';
 import '../widgets/common.dart';
 import 'client.dart';
+import 'guide_video.dart';
 import 'points.dart';
 import 'provider.dart';
 import 'shared.dart';
@@ -22,6 +24,13 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   bool? _lastMode;
+
+  @override
+  void initState() {
+    super.initState();
+    // connecté : ce téléphone recevra les notifications avec sonnerie (nouvelle demande, devis, message)
+    Push.register(context.read<Session>().api);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +98,9 @@ class ProfileScreen extends StatelessWidget {
               segments: const [
                 ButtonSegment(value: 'fr', label: Text('FR')),
                 ButtonSegment(value: 'ar', label: Text('ع')),
+                ButtonSegment(value: 'en', label: Text('EN')),
               ],
+              showSelectedIcon: false,
               selected: {session.locale},
               onSelectionChanged: (s) => session.setLocale(s.first),
             ),
@@ -126,6 +137,12 @@ class ProfileScreen extends StatelessWidget {
               context,
               () => session.asProvider ? session.setRole('client') : session.becomeProvider(),
             ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.ondemand_video_outlined),
+            title: Text(context.tr('guide_title')),
+            subtitle: Text(context.tr(session.asProvider ? 'guide_sub_pro' : 'guide_sub_client')),
+            onTap: () => openGuideVideo(context, session.asProvider ? 'pro' : 'client'),
           ),
           ListTile(
             leading: const Icon(Icons.privacy_tip_outlined),

@@ -7,6 +7,7 @@ import 'api/api_client.dart';
 import 'config.dart';
 import 'flavor.dart';
 import 'l10n.dart';
+import 'push.dart';
 import 'screens/auth.dart';
 import 'screens/shell.dart';
 import 'state/session.dart';
@@ -16,7 +17,9 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('fr');
   await initializeDateFormatting('ar');
+  await initializeDateFormatting('en');
   await ServerConfig.load();
+  await Push.init(); // notifications avec sonnerie (sans effet si Firebase n'est pas configuré)
   final session = Session(ApiClient());
   // l'app s'affiche tout de suite (écran de chargement) : elle ne reste jamais figée
   // si le serveur est injoignable au démarrage
@@ -30,7 +33,7 @@ class _RoleChoiceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final session = context.read<Session>();
+    final session = context.watch<Session>(); // se redessine quand la langue change
     Widget choice(String role, Color color, IconData icon, String titleKey, String subKey) => Material(
           color: color,
           borderRadius: BorderRadius.circular(22),
@@ -58,7 +61,23 @@ class _RoleChoiceScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFFAF7F3),
       body: SafeArea(
-        child: ListView(padding: const EdgeInsets.fromLTRB(20, 48, 20, 24), children: [
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
+          // langue choisie avant tout le reste : Français · العربية · English
+          Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+            for (final (code, label) in const [('fr', 'Français'), ('ar', 'العربية'), ('en', 'English')])
+              ChoiceChip(
+                label: Text(label),
+                selected: session.locale == code,
+                showCheckmark: false,
+                selectedColor: const Color(0xFFC2560A),
+                labelStyle: TextStyle(
+                  color: session.locale == code ? Colors.white : const Color(0xFF1F1A17),
+                  fontWeight: FontWeight.w600,
+                ),
+                onSelected: (_) => session.setLocale(code),
+              ),
+          ]),
+          const SizedBox(height: 24),
           const Text('BRICOOL',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Color(0xFFC2560A))),
@@ -116,7 +135,7 @@ class TtbApp extends StatelessWidget {
       title: AppFlavor.name,
       debugShowCheckedModeBanner: false,
       locale: Locale(session.locale),
-      supportedLocales: const [Locale('fr'), Locale('ar')],
+      supportedLocales: const [Locale('fr'), Locale('ar'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
