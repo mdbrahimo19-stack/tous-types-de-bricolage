@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- fond de l'icône (bleu nuit BRICOOL) -->
-    <color name="ic_launcher_background">#1B2A41</color>
+    <!-- fond de l'icône (orange BRICOOL) -->
+    <color name="ic_launcher_background">#EA580C</color>
     <!-- couleur des notifications -->
-    <color name="notification_color">#EE5A12</color>
+    <color name="notification_color">#EA580C</color>
 </resources>
