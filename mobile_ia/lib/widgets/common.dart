@@ -192,7 +192,7 @@ class StatusChip extends StatelessWidget {
     final color = statusColor(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(2)),
       child: Text(
         context.tr('${prefix}_$status'),
         style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12),
@@ -484,6 +484,32 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+        child: SwissSectionTitle(text),
       );
+}
+
+/// Titre de rubrique « style suisse » : filet noir au-dessus, petites capitales espacées, action à droite.
+class SwissSectionTitle extends StatelessWidget {
+  const SwissSectionTitle(this.text, {super.key, this.action});
+
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
+    return Container(
+      padding: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: ink, width: 1.5))),
+      child: Row(children: [
+        Expanded(
+          child: Text(
+            text.toUpperCase(),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.6, color: ink),
+          ),
+        ),
+        ?action,
+      ]),
+    );
+  }
 }

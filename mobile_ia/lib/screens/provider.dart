@@ -116,7 +116,7 @@ class _ProHeader extends StatefulWidget {
 }
 
 class _ProHeaderState extends State<_ProHeader> {
-  static const _soft = Color(0xFFC5D0E2); // texte secondaire sur fond bleu nuit
+  static const _soft = Color(0xFFBDBDBD); // texte secondaire sur fond noir
   Json? _points;
   bool? _available;
 
@@ -165,17 +165,21 @@ class _ProHeaderState extends State<_ProHeader> {
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(AppFlavor.name, style: const TextStyle(color: _soft, fontSize: 13)),
+              Text(AppFlavor.name.toUpperCase(),
+                  style: const TextStyle(color: _soft, fontSize: 11.5, letterSpacing: 1.6, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
               Text(context.tr('hello', {'name': session.firstName}),
-                  style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(
+                      color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+              const SizedBox(height: 6),
+              Container(width: 40, height: 4, color: AppPalette.red), // filet rouge suisse
             ]),
           ),
           if (available != null)
             Material(
               color: Colors.white.withValues(alpha: 0.12),
-              shape: const StadiumBorder(),
+              shape: Border.all(color: Colors.white.withValues(alpha: 0.35)),
               child: InkWell(
-                customBorder: const StadiumBorder(),
                 onTap: _toggleAvailable,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -211,9 +215,8 @@ class _ProHeaderState extends State<_ProHeader> {
     final blocked = points['blocked'] == true;
     return Material(
       color: Colors.white.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(18),
+      shape: Border.all(color: Colors.white.withValues(alpha: 0.25)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
         onTap: () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => const PointsScreen()));
           _load();
@@ -234,14 +237,11 @@ class _ProHeaderState extends State<_ProHeader> {
               ),
             ]),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: max > 0 ? (due / max).clamp(0, 1).toDouble() : 0,
-                minHeight: 8,
-                backgroundColor: Colors.white.withValues(alpha: 0.15),
-                color: blocked ? const Color(0xFFFF8A7A) : const Color(0xFFF2A03D),
-              ),
+            LinearProgressIndicator(
+              value: max > 0 ? (due / max).clamp(0, 1).toDouble() : 0,
+              minHeight: 8,
+              backgroundColor: Colors.white.withValues(alpha: 0.15),
+              color: blocked ? const Color(0xFFFF8A7A) : AppPalette.red,
             ),
             const SizedBox(height: 8),
             Text(
@@ -262,10 +262,11 @@ class _FeedCard extends StatelessWidget {
   final Json item;
   final VoidCallback onOpen;
 
+  // étiquettes d'urgence en aplats francs (texte, fond)
   static const _urgencyColors = {
-    'immediate': (Color(0xFF9A2B12), Color(0xFFFCE7E1)),
-    'today': (Color(0xFF8A3D06), Color(0xFFFDEBDD)),
-    'this_week': (Color(0xFF7A4A06), Color(0xFFFCEFD9)),
+    'immediate': (Colors.white, AppPalette.red),
+    'today': (Colors.white, AppPalette.black),
+    'this_week': (AppPalette.black, AppPalette.tile),
   };
 
   @override
@@ -273,21 +274,20 @@ class _FeedCard extends StatelessWidget {
     final p = AppPalette.current;
     final r = item;
     final urgency = '${r['urgency']}';
-    final (urgFg, urgBg) = _urgencyColors[urgency] ?? (p.muted, const Color(0xFFEDF0F5));
+    final (urgFg, urgBg) = _urgencyColors[urgency] ?? (p.muted, AppPalette.tile);
     final distance = toNum(r['distance_km']);
     final quoted = r['already_quoted'] == true;
     final description = '${r['description'] ?? ''}'.trim();
     final hasBudget = r['budget_min'] != null || r['budget_max'] != null;
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
         onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 8, runSpacing: 6, children: [
               _Tag(context.tr('urg_$urgency'), urgFg, urgBg),
-              _Tag(context.nameOf(r['category_detail'] as Map?), p.muted, const Color(0xFFEDF0F5)),
+              _Tag(context.nameOf(r['category_detail'] as Map?), AppPalette.black, AppPalette.tile),
               if (quoted) _Tag(context.tr('already_quoted'), AppPalette.success, AppPalette.successSoft),
             ]),
             const SizedBox(height: 10),
@@ -419,7 +419,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      color: bg,
       child: Text(text, style: TextStyle(color: fg, fontSize: 11.5, fontWeight: FontWeight.w700)),
     );
   }

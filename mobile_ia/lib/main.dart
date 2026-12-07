@@ -11,7 +11,7 @@ import 'push.dart';
 import 'screens/auth.dart';
 import 'screens/shell.dart';
 import 'state/session.dart';
-import 'theme.dart';
+import 'theme.dart'; // AppPalette, buildAppTheme
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,9 +36,7 @@ class _RoleChoiceScreen extends StatelessWidget {
     final session = context.watch<Session>(); // se redessine quand la langue change
     Widget choice(String role, Color color, IconData icon, String titleKey, String subKey) => Material(
           color: color,
-          borderRadius: BorderRadius.circular(22),
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
             onTap: () => session.setRole(role),
             child: Padding(
               padding: const EdgeInsets.all(22),
@@ -59,7 +57,7 @@ class _RoleChoiceScreen extends StatelessWidget {
           ),
         );
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7F3),
+      backgroundColor: Colors.white,
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), children: [
           // langue choisie avant tout le reste : Français · العربية · English
@@ -69,28 +67,28 @@ class _RoleChoiceScreen extends StatelessWidget {
                 label: Text(label),
                 selected: session.locale == code,
                 showCheckmark: false,
-                selectedColor: const Color(0xFFC2560A),
+                selectedColor: AppPalette.black,
                 labelStyle: TextStyle(
-                  color: session.locale == code ? Colors.white : const Color(0xFF1F1A17),
+                  color: session.locale == code ? Colors.white : AppPalette.black,
                   fontWeight: FontWeight.w600,
                 ),
                 onSelected: (_) => session.setLocale(code),
               ),
           ]),
-          const SizedBox(height: 24),
+          const SizedBox(height: 32),
+          // titre façon affiche suisse : gros, serré, aligné au début, filet rouge
           const Text('BRICOOL',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, color: Color(0xFFC2560A))),
-          const SizedBox(height: 8),
-          Text(context.tr('role_question'),
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 28),
-          choice('client', const Color(0xFFC2560A), Icons.home_repair_service_outlined, 'role_client', 'role_client_sub'),
+              style: TextStyle(fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: -2, color: AppPalette.black)),
+          Container(width: 56, height: 6, color: AppPalette.red),
           const SizedBox(height: 14),
-          choice('pro', const Color(0xFF1B2A41), Icons.handyman_outlined, 'role_pro', 'role_pro_sub'),
+          Text(context.tr('role_question'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+          const SizedBox(height: 28),
+          choice('client', AppPalette.red, Icons.home_repair_service_outlined, 'role_client', 'role_client_sub'),
+          const SizedBox(height: 12),
+          choice('pro', AppPalette.black, Icons.handyman_outlined, 'role_pro', 'role_pro_sub'),
           const SizedBox(height: 20),
-          Text(context.tr('role_hint'),
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF5E554E))),
+          Text(context.tr('role_hint'), style: const TextStyle(fontSize: 13, color: Color(0xFF555555))),
         ]),
       ),
     );

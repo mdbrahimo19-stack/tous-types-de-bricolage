@@ -90,41 +90,57 @@ class ClientHomeScreen extends StatelessWidget {
           builder: (context, roots, _) => ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
-              // --- bonjour + aide
-              Row(children: [
+              // --- bonjour + aide (titre façon affiche suisse : gros, serré, aligné au début)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(context.tr('hello', {'name': session.firstName}),
-                        style: text.bodyMedium?.copyWith(color: p.muted)),
+                    Text(context.tr('hello', {'name': session.firstName}).toUpperCase(),
+                        style: text.labelMedium?.copyWith(color: p.muted, letterSpacing: 1.4, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
                     Text(context.tr('home_question'),
-                        style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, height: 1.2)),
+                        style: text.headlineSmall?.copyWith(fontSize: 26, height: 1.12, color: p.ink)),
                   ]),
                 ),
+                const SizedBox(width: 12),
                 IconButton.filled(
                   tooltip: context.tr('support_title'),
-                  style: IconButton.styleFrom(backgroundColor: p.ink, foregroundColor: Colors.white, fixedSize: const Size(48, 48)),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppPalette.black,
+                    foregroundColor: Colors.white,
+                    fixedSize: const Size(48, 48),
+                    shape: const RoundedRectangleBorder(),
+                  ),
                   icon: const Icon(Icons.support_agent),
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportChatScreen())),
                 ),
               ]),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
 
               // --- fausse barre de recherche : ouvre la description par l'IA
               Material(
                 color: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: p.border)),
+                shape: Border.all(color: p.ink, width: 1.5),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
                   onTap: () => _describe(context),
                   child: SizedBox(
                     height: 54,
                     child: Row(children: [
-                      const SizedBox(width: 16),
-                      Icon(Icons.search, color: p.muted),
+                      const SizedBox(width: 14),
+                      Icon(Icons.search, color: p.ink),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(context.tr('home_search_hint'),
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: p.muted, fontSize: 15)),
+                      ),
+                      Container(
+                        margin: const EdgeInsetsDirectional.only(end: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        color: AppPalette.black,
+                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.auto_awesome, size: 14, color: Colors.white),
+                          SizedBox(width: 4),
+                          Text('IA', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                        ]),
                       ),
                     ]),
                   ),
@@ -132,19 +148,20 @@ class ClientHomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // --- grande carte sombre : publier une demande
+              // --- grand aplat rouge : publier une demande
               Container(
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(22)),
+                color: p.primary,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(context.tr('home_cta_title'),
-                      style: text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700, height: 1.3)),
+                      style: text.titleLarge?.copyWith(color: Colors.white, fontSize: 20, height: 1.2)),
                   const SizedBox(height: 8),
                   Text(context.tr('home_cta_sub'),
-                      style: text.bodySmall?.copyWith(color: const Color(0xFFD9D1C9), height: 1.45)),
+                      style: text.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.9), height: 1.45)),
                   const SizedBox(height: 14),
                   Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppPalette.black),
                       icon: const Icon(Icons.add),
                       label: Text(context.tr('home_cta_button')),
                       onPressed: () => _describe(context),
@@ -164,12 +181,12 @@ class ClientHomeScreen extends StatelessWidget {
               const GuideVideoCard(audience: 'client'),
               const SizedBox(height: 18),
 
-              // --- services
-              Row(children: [
-                Expanded(child: Text(context.tr('services'), style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-                TextButton(onPressed: () => _allServices(context, roots), child: Text(context.tr('see_all'))),
-              ]),
-              const SizedBox(height: 4),
+              // --- services (titre de rubrique suisse : filet noir + petites capitales)
+              SwissSectionTitle(
+                context.tr('services'),
+                action: TextButton(onPressed: () => _allServices(context, roots), child: Text(context.tr('see_all'))),
+              ),
+              const SizedBox(height: 8),
               GridView.count(
                 crossAxisCount: 4,
                 shrinkWrap: true,
@@ -199,7 +216,7 @@ class ClientHomeScreen extends StatelessWidget {
   }
 }
 
-/// Une case de service : icône dans un carré blanc arrondi + nom.
+/// Une case de service : icône noire dans un carré gris + nom.
 class _ServiceTile extends StatelessWidget {
   const _ServiceTile({required this.root, required this.onTap});
 
@@ -208,20 +225,14 @@ class _ServiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.current;
     return InkWell(
-      borderRadius: BorderRadius.circular(18),
       onTap: onTap,
       child: Column(children: [
         Container(
           width: 60,
           height: 60,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: p.border),
-          ),
-          child: Icon(categoryIcon(root['icon']), color: p.primary, size: 28),
+          color: AppPalette.tile,
+          child: Icon(categoryIcon(root['icon']), color: AppPalette.black, size: 28),
         ),
         const SizedBox(height: 6),
         Text(
@@ -250,13 +261,9 @@ class _Guarantee extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: p.border),
-        ),
+        decoration: BoxDecoration(color: Colors.white, border: Border.all(color: p.ink, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 20, color: AppPalette.success),
+          Icon(icon, size: 20, color: AppPalette.red),
           const SizedBox(height: 4),
           Text(title, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.25)),
           const SizedBox(height: 2),

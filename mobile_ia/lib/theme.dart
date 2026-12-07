@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'flavor.dart';
 
-/// Couleurs de la maquette (orange pour BRICOOL, bleu nuit pour BRICOOL Pro).
+/// Style « suisse » : fond blanc, texte noir, rouge vif (client) ou noir (pro), angles droits.
 /// Les couleurs de texte et de boutons sont assez foncées pour rester lisibles (contraste ≥ 4,5:1).
 class AppPalette {
   const AppPalette({
@@ -23,95 +23,116 @@ class AppPalette {
   static const successSoft = Color(0xFFE4F3EC);
   static const star = Color(0xFFE0A100);
 
+  static const red = Color(0xFFE4002B); // rouge suisse (accent)
+  static const black = Color(0xFF0A0A0A);
+  static const tile = Color(0xFFF2F2F2); // fond des tuiles et des zones grises
+
   static const client = AppPalette(
-    primary: Color(0xFFC2560A),
-    background: Color(0xFFFAF7F3),
-    ink: Color(0xFF1F1A17),
-    muted: Color(0xFF5E554E),
-    border: Color(0xFFEDE5DC),
+    primary: red,
+    background: Colors.white,
+    ink: black,
+    muted: Color(0xFF555555),
+    border: Color(0xFFD9D9D9),
   );
 
   static const pro = AppPalette(
-    primary: Color(0xFF1B2A41),
-    background: Color(0xFFF3F5F9),
-    ink: Color(0xFF141B26),
-    muted: Color(0xFF5A6577),
-    border: Color(0xFFE1E6EE),
+    primary: black,
+    background: Colors.white,
+    ink: black,
+    muted: Color(0xFF555555),
+    border: Color(0xFFD9D9D9),
   );
 
   static AppPalette get current => AppFlavor.isPro ? pro : client;
 }
 
-/// Thème commun aux deux applications : police Poppins, cartes et boutons arrondis.
+/// Thème commun (style suisse) : police Poppins, titres gras serrés, angles droits, traits noirs.
 ThemeData buildAppTheme() {
   final p = AppPalette.current;
   final scheme = ColorScheme.fromSeed(seedColor: p.primary).copyWith(
     primary: p.primary,
     onPrimary: Colors.white,
+    secondary: AppPalette.black,
+    onSecondary: Colors.white,
     surface: Colors.white,
     onSurface: p.ink,
     onSurfaceVariant: p.muted,
     outline: p.border,
     outlineVariant: p.border,
   );
-  final rounded14 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
-  const buttonText = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+  const square = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
+  const buttonText = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0.2);
+  final rule = BorderSide(color: p.ink, width: 1.5); // trait noir des cartes et des champs
 
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     fontFamily: 'Poppins',
     scaffoldBackgroundColor: p.background,
+    textTheme: const TextTheme(
+      headlineSmall: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.8),
+      titleLarge: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.6),
+      titleMedium: TextStyle(fontWeight: FontWeight.w700, letterSpacing: -0.2),
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: p.background,
       foregroundColor: p.ink,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: TextStyle(fontFamily: 'Poppins', fontSize: 18, fontWeight: FontWeight.w700, color: p.ink),
+      shape: Border(bottom: BorderSide(color: p.ink, width: 1.5)),
+      titleTextStyle: TextStyle(
+          fontFamily: 'Poppins', fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.6, color: p.ink),
     ),
     cardTheme: CardThemeData(
       margin: EdgeInsets.zero,
       color: Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: p.border),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: rule),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: const Size(64, 48), shape: rounded14, textStyle: buttonText),
+      style: FilledButton.styleFrom(minimumSize: const Size(64, 50), shape: square, textStyle: buttonText),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(64, 48),
-        shape: rounded14,
+        minimumSize: const Size(64, 50),
+        shape: square,
         textStyle: buttonText,
         foregroundColor: p.ink,
-        side: BorderSide(color: p.border, width: 1.5),
+        side: rule,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(textStyle: const TextStyle(fontWeight: FontWeight.w600)),
+      style: TextButton.styleFrom(shape: square, textStyle: const TextStyle(fontWeight: FontWeight.w700)),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: p.primary,
+      foregroundColor: Colors.white,
+      shape: square,
+      elevation: 0,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.border)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.border)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: p.primary, width: 2)),
+      border: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: rule),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: rule),
+      focusedBorder:
+          OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide(color: p.primary, width: 2.5)),
     ),
     chipTheme: ChipThemeData(
-      shape: const StadiumBorder(),
-      side: BorderSide(color: p.border),
+      shape: square,
+      side: BorderSide(color: p.ink),
       backgroundColor: Colors.white,
       labelStyle: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w600, color: p.ink),
     ),
+    dialogTheme: const DialogThemeData(shape: square),
+    bottomSheetTheme: const BottomSheetThemeData(shape: square),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: p.primary.withValues(alpha: 0.12),
+      indicatorShape: square,
+      indicatorColor: AppPalette.tile,
       iconTheme: WidgetStateProperty.resolveWith(
         (s) => IconThemeData(color: s.contains(WidgetState.selected) ? p.primary : p.muted),
       ),
@@ -126,6 +147,7 @@ ThemeData buildAppTheme() {
     ),
     dividerTheme: DividerThemeData(color: p.border, space: 24),
     listTileTheme: ListTileThemeData(iconColor: p.muted),
-    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: p.ink),
+    snackBarTheme: const SnackBarThemeData(
+        behavior: SnackBarBehavior.floating, backgroundColor: AppPalette.black, shape: square),
   );
 }
