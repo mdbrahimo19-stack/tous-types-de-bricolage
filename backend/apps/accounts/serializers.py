@@ -1,6 +1,10 @@
+from decimal import Decimal
+
 from django.db import transaction
 from phonenumber_field.serializerfields import PhoneNumberField
 from rest_framework import serializers
+
+from apps.locations.models import Commune
 
 from .models import ClientProfile, ProviderProfile, User
 
@@ -21,6 +25,12 @@ class OTPVerifySerializer(serializers.Serializer):
     language = serializers.ChoiceField(choices=["fr", "ar", "en"], required=False, default="fr")
     # consentement explicite à la politique de confidentialité (obligatoire à l'inscription)
     accept_privacy = serializers.BooleanField(required=False, default=False)
+    # commune choisie à l'inscription (bouton GPS ou recherche) ; position GPS gardée pour un pro seulement
+    commune = serializers.PrimaryKeyRelatedField(
+        queryset=Commune.objects.filter(wilaya__is_active=True), required=False, allow_null=True
+    )
+    latitude = serializers.FloatField(required=False, allow_null=True, min_value=-90, max_value=90)
+    longitude = serializers.FloatField(required=False, allow_null=True, min_value=-180, max_value=180)
 
 
 class ProviderProfileSerializer(serializers.ModelSerializer):
@@ -37,9 +47,11 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
 
 
 class ClientProfileSerializer(serializers.ModelSerializer):
+    commune_name = serializers.CharField(source="commune.name_fr", read_only=True, default=None)
+
     class Meta:
         model = ClientProfile
-        fields = ("reliability_score",)
+        fields = ("reliability_score", "commune", "commune_name")
         read_only_fields = fields
 
 
@@ -91,3 +103,35 @@ def get_or_create_user_after_otp(phone, *, full_name="", as_provider=False, lang
     if user.is_provider:
         ProviderProfile.objects.get_or_create(user=user)
     return user, created
+
+
+@transaction.atomic
+def apply_signup_commune(user, commune, latitude=None, longitude=None):
+    """Range la commune choisie à l'inscription, sans jamais écraser un réglage existant.
+
+    Client : commune du profil. Pro : wilaya de base, 1re commune de travail et point GPS
+    (sa position si donnée, sinon le centre de la commune) pour recevoir les demandes proches."""
+    if commune is None:
+        return
+    client = ClientProfile.objects.get_or_create(user=user)[0]
+    if client.commune_id is None:
+        client.commune = commune
+        client.save(update_fields=["commune"])
+    if not user.is_provider:
+        return
+    pro = ProviderProfile.objects.get_or_create(user=user)[0]
+    changed = []
+    if pro.base_wilaya_id is None:
+        pro.base_wilaya_id = commune.wilaya_id
+        changed.append("base_wilaya")
+    if pro.latitude is None or pro.longitude is None:
+        lat, lng = (latitude, longitude) if latitude is not None and longitude is not None \
+            else (commune.latitude, commune.longitude)
+        if lat is not None and lng is not None:
+            pro.latitude = Decimal(str(lat)).quantize(Decimal("0.000001"))
+            pro.longitude = Decimal(str(lng)).quantize(Decimal("0.000001"))
+            changed += ["latitude", "longitude"]
+    if changed:
+        pro.save(update_fields=changed)
+    if not pro.service_communes.exists():
+        pro.service_communes.add(commune)

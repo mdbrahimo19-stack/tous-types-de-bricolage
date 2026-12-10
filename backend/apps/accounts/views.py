@@ -15,6 +15,7 @@ from .serializers import (
     OTPRequestSerializer,
     OTPVerifySerializer,
     UserSerializer,
+    apply_signup_commune,
     get_or_create_user_after_otp,
 )
 
@@ -98,6 +99,10 @@ class OTPVerifyView(APIView):
 
         if data.get("accept_privacy"):
             user.accept_privacy(settings.PRIVACY_POLICY_VERSION)
+
+        if data.get("commune"):
+            apply_signup_commune(user, data["commune"], data.get("latitude"), data.get("longitude"))
+            user = User.objects.get(pk=user.pk)  # profils relus avec la commune
 
         return Response(
             {

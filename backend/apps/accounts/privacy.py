@@ -49,6 +49,11 @@ def _rows(qs, request=None, exclude=()):
     return out
 
 
+def _client_commune(user):
+    profile = _model("accounts.ClientProfile").objects.filter(user=user).select_related("commune").first()
+    return str(profile.commune) if profile and profile.commune else None
+
+
 def export_user_data(user, request=None):
     """Droit d'accès : tout ce que BRICOOL conserve sur cette personne, lisible et téléchargeable."""
     ServiceRequest = _model("marketplace.ServiceRequest")
@@ -75,6 +80,11 @@ def export_user_data(user, request=None):
                 "version_acceptee": user.privacy_version,
                 "acceptee_le": _value(user.privacy_accepted_at),
             },
+            "conditions_professionnels": {
+                "version_acceptee": user.pro_terms_version,
+                "acceptees_le": _value(user.pro_terms_accepted_at),
+            },
+            "commune": _client_commune(user),
         },
         "adresses": _rows(Address.objects.filter(user=user)),
         "demandes": _rows(ServiceRequest.objects.filter(client=user)),
@@ -139,6 +149,7 @@ def anonymize_user(user):
     # demandes encore ouvertes : annulées (les artisans ne les voient plus)
     ServiceRequest.objects.filter(client=user, status__in=OPEN_REQUEST_STATUSES).update(status="cancelled")
     Address.objects.filter(user=user).delete()
+    _model("accounts.ClientProfile").objects.filter(user=user).update(commune=None)
     Notification.objects.filter(recipient=user).delete()
     _model("accounts.DailyVisit").objects.filter(user=user).delete()
     DeviceToken.objects.filter(user=user).delete()

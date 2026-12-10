@@ -8,6 +8,7 @@ NB : la liste des communes de Tizi Ouzou (67 au total) n'est pas garantie exhaus
 à 100 % ici — à vérifier auprès de la source officielle (wilaya) avant la mise en
 production.
 """
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -292,6 +293,8 @@ class Command(BaseCommand):
             f"OK · catégories: +{created_cats} (total {Category.objects.count()}) · "
             + " · ".join(summary_parts)
         ))
+        # code postal + centre GPS des communes (bouton « Utiliser ma position »)
+        call_command("load_commune_geo", stdout=self.stdout)
 
     @staticmethod
     def _slug(name):

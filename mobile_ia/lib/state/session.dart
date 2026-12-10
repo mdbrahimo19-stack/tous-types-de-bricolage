@@ -156,6 +156,9 @@ class Session extends ChangeNotifier {
     required String purpose,
     String fullName = '',
     bool acceptPrivacy = false,
+    int? communeId,
+    double? latitude,
+    double? longitude,
   }) async {
     final data = await api.post('/api/auth/otp/verify/', {
       'phone': phone,
@@ -168,6 +171,12 @@ class Session extends ChangeNotifier {
       if (purpose == 'registration') ...{
         'full_name': fullName,
         'language': locale,
+        'commune': ?communeId,
+        // position précise : seulement pour un artisan (recevoir les demandes proches)
+        if (AppFlavor.isPro && latitude != null && longitude != null) ...{
+          'latitude': latitude,
+          'longitude': longitude,
+        },
       },
     }) as Map;
     final tokens = data['tokens'] as Map;

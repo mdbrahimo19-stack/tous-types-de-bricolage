@@ -94,6 +94,10 @@ class User(AbstractBaseUser, PermissionsMixin):
 class ClientProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="client_profile")
     reliability_score = models.DecimalField(_("score de fiabilité"), max_digits=3, decimal_places=1, default=5)
+    # commune choisie à l'inscription (pas de position GPS précise conservée pour le client)
+    commune = models.ForeignKey(
+        "locations.Commune", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

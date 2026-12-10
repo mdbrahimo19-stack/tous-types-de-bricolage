@@ -10,9 +10,12 @@ class WilayaSerializer(serializers.ModelSerializer):
 
 
 class CommuneSerializer(serializers.ModelSerializer):
+    wilaya_name_fr = serializers.CharField(source="wilaya.name_fr", read_only=True)
+    wilaya_name_ar = serializers.CharField(source="wilaya.name_ar", read_only=True)
+
     class Meta:
         model = Commune
-        fields = ("id", "wilaya", "name_fr", "name_ar")
+        fields = ("id", "wilaya", "name_fr", "name_ar", "postal_code", "wilaya_name_fr", "wilaya_name_ar")
 
 
 class AddressSerializer(serializers.ModelSerializer):

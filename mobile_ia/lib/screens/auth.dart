@@ -7,6 +7,7 @@ import '../l10n.dart';
 import '../privacy.dart';
 import '../state/session.dart';
 import '../widgets/common.dart';
+import '../widgets/commune_picker.dart';
 import '../widgets/floating_services.dart';
 
 /// Langues proposées, chacune écrite dans sa propre langue.
@@ -376,11 +377,16 @@ class _OtpScreenState extends State<OtpScreen> {
   final _name = TextEditingController();
   bool _busy = false;
   bool _privacyAccepted = false;
+  CommuneChoice? _commune;
 
   bool get _isRegistration => widget.purpose == 'registration';
 
   Future<void> _verify() async {
     if (!_form.currentState!.validate()) return;
+    if (_isRegistration && _commune == null) {
+      showInfo(context, context.tr('commune_required'));
+      return;
+    }
     if (_isRegistration && !_privacyAccepted) {
       showInfo(context, context.tr('privacy_required_msg'));
       return;
@@ -393,6 +399,9 @@ class _OtpScreenState extends State<OtpScreen> {
         purpose: widget.purpose,
         fullName: _name.text.trim(),
         acceptPrivacy: _privacyAccepted,
+        communeId: _commune?.id,
+        latitude: _commune?.fix?.latitude,
+        longitude: _commune?.fix?.longitude,
       );
     });
     if (!mounted) return;
@@ -444,6 +453,12 @@ class _OtpScreenState extends State<OtpScreen> {
                 ),
                 validator: (v) =>
                     (v ?? '').trim().isEmpty ? context.tr('required') : null,
+              ),
+              const SizedBox(height: 16),
+              CommunePicker(
+                api: context.read<Session>().api,
+                forProvider: AppFlavor.isPro,
+                onChanged: (c) => setState(() => _commune = c),
               ),
               const SizedBox(height: 12),
               PrivacyCheckbox(
