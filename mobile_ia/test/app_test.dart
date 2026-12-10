@@ -22,6 +22,12 @@ class _NoAnimations implements AccessibilityFeatures {
   dynamic noSuchMethod(Invocation invocation) => false;
 }
 
+/// Simule un téléphone dont le coffre sécurisé ne se relit plus (après une réinstallation).
+class _BrokenStorageApi extends ApiClient {
+  @override
+  Future<void> loadTokens() async => throw Exception('coffre illisible');
+}
+
 void main() {
   // app unique : l'espace « client » est déjà choisi (l'écran de choix a son propre test)
   setUp(() => AppFlavor.role = 'client');
@@ -229,6 +235,18 @@ void main() {
     session.notifyListeners();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Continuer'), findsOneWidget);
+  });
+
+  testWidgets('connexion enregistrée illisible : le démarrage ne reste jamais bloqué', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final session = Session(_BrokenStorageApi());
+    await tester.pumpWidget(ChangeNotifierProvider.value(value: session, child: const TtbApp()));
+    await session.init();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(session.initializing, isFalse);
+    expect(session.loggedIn, isFalse);
+    // écran de connexion (téléphone de test en anglais), plus de chargement sans fin
+    expect(find.text('Continue'), findsOneWidget);
   });
 
   testWidgets('petit écran et clavier ouvert : aucun débordement', (

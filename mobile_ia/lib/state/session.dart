@@ -88,6 +88,20 @@ class Session extends ChangeNotifier {
   Future<void> init() async {
     initializing = true;
     notifyListeners();
+    try {
+      await _restore();
+    } catch (e) {
+      // erreur imprévue : on affiche quand même l'écran de connexion (jamais bloqué sur le chargement)
+      debugPrint('Démarrage : $e');
+    } finally {
+      ready = true;
+      initializing = false;
+      notifyListeners();
+    }
+  }
+
+  /// Relit la langue, l'espace choisi et la session enregistrée.
+  Future<void> _restore() async {
     final prefs = await SharedPreferences.getInstance();
     AppFlavor.role ??= prefs.getString(_kRole);
     locale = prefs.getString(_kLocale) ??
@@ -107,14 +121,18 @@ class Session extends ChangeNotifier {
           await api.clearTokens();
         } else {
           // hors ligne : on garde le dernier profil connu
-          final cached = prefs.getString(_kUserCache);
-          if (cached != null) user = (jsonDecode(cached) as Map).cast<String, dynamic>();
+          _useCachedUser(prefs);
         }
+      } catch (_) {
+        // réponse inattendue (mauvaise adresse de serveur, page qui n'est pas du JSON…)
+        _useCachedUser(prefs);
       }
     }
-    ready = true;
-    initializing = false;
-    notifyListeners();
+  }
+
+  void _useCachedUser(SharedPreferences prefs) {
+    final cached = prefs.getString(_kUserCache);
+    if (cached != null) user = (jsonDecode(cached) as Map).cast<String, dynamic>();
   }
 
   /// Renvoie le code OTP en mode développement (DEBUG côté Django), sinon null.

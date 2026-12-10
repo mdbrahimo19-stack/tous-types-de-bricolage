@@ -50,8 +50,18 @@ class ApiClient {
   String? get refreshToken => _refresh;
 
   Future<void> loadTokens() async {
-    _access = await _storage.read(key: _kAccess);
-    _refresh = await _storage.read(key: _kRefresh);
+    try {
+      _access = await _storage.read(key: _kAccess);
+      _refresh = await _storage.read(key: _kRefresh);
+    } catch (_) {
+      // coffre illisible (ex. après une réinstallation de l'APK) : on repart sans session
+      // plutôt que de bloquer le démarrage ; l'utilisateur se reconnecte simplement
+      _access = null;
+      _refresh = null;
+      try {
+        await _storage.deleteAll();
+      } catch (_) {}
+    }
   }
 
   Future<void> saveTokens(String access, String refresh) async {
@@ -205,7 +215,7 @@ class ApiClient {
           Uri.parse('${ServerConfig.baseUrl}/api/auth/token/refresh/'),
           headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
           body: jsonEncode({'refresh': _refresh}),
-        );
+        ).timeout(const Duration(seconds: 15)); // jamais d'attente sans fin
         if (resp.statusCode != 200) return false;
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
         await saveTokens(data['access'] as String, (data['refresh'] as String?) ?? _refresh!);
