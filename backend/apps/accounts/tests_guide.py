@@ -44,6 +44,19 @@ class GuideVideoTests(TestCase):
         resp = self.api.get(URL, {"audience": "pro", "language": "en"})
         self.assertEqual(resp.data["language"], "fr")
 
+    def test_site_shows_both_videos_in_page_language(self):
+        self._video("client", "fr")
+        self._video("client", "ar")
+        self._video("pro", "fr")
+        html = self.client.get("/", {"lang": "ar"}).content.decode()
+        self.assertIn('id="videos"', html)
+        self.assertIn("/media/guide_videos/client-ar", html)  # vidéo arabe pour le client
+        self.assertIn("/media/guide_videos/pro-fr", html)  # pas de version arabe : français
+        self.assertIn("شاهد كيف يعمل التطبيق", html)
+
+    def test_site_without_video_has_no_section(self):
+        self.assertNotIn('id="videos"', self.client.get("/").content.decode())
+
     def test_hidden_video_and_no_video(self):
         self._video("client", "fr", is_active=False)
         self.assertEqual(self.api.get(URL, {"audience": "client", "language": "fr"}).status_code, 404)

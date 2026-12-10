@@ -199,6 +199,9 @@ _SITE_TEXT = {
         "mock_q": "De quoi avez-vous besoin ?", "mock_card": "Décrivez votre problème",
         "mock_card_sub": "Les artisans proches reçoivent votre demande.",
         "how_title": "Comment ça marche", "how_sub": "Trois étapes, sans chercher ni appeler au hasard.",
+        "videos_title": "Regardez comment ça marche",
+        "videos_sub": "Deux courtes vidéos pour tout comprendre : une pour les clients, une pour les professionnels.",
+        "video_client": "Je cherche un professionnel", "video_pro": "Je suis professionnel",
         "steps": [
             {"t": "Décrivez le besoin", "p": "Une fuite, une prise, une peinture : quelques mots et une photo suffisent."},
             {"t": "Recevez des devis", "p": "Les artisans vérifiés les plus proches vous envoient leur prix et leur délai."},
@@ -253,6 +256,9 @@ _SITE_TEXT = {
         "dl_pro": "أنا مهني", "dl_pro_sub": "نفس التطبيق، فضاء الحرفي",
         "mock_q": "ماذا تحتاج؟", "mock_card": "صف مشكلتك", "mock_card_sub": "يتلقى الحرفيون القريبون طلبك.",
         "how_title": "كيف يعمل", "how_sub": "ثلاث خطوات، دون بحث أو اتصال عشوائي.",
+        "videos_title": "شاهد كيف يعمل التطبيق",
+        "videos_sub": "فيديوهان قصيران لفهم كل شيء: واحد للزبائن وواحد للمهنيين.",
+        "video_client": "أبحث عن مهني", "video_pro": "أنا مهني",
         "steps": [
             {"t": "صف حاجتك", "p": "تسرّب، مقبس، دهن: بضع كلمات وصورة تكفي."},
             {"t": "استلم العروض", "p": "يرسل لك أقرب الحرفيين الموثّقين السعر والمدة."},
@@ -356,6 +362,19 @@ def _site_live_data(lang):
     }
 
 
+def _site_guide_videos(lang, texts):
+    """Vidéos « Comment ça marche ? » du site : client puis pro, dans la langue de la page (sinon en français)."""
+    from .models import GuideVideo
+
+    by_key = {(v.audience, v.language): v for v in GuideVideo.objects.filter(is_active=True)}
+    videos = []
+    for audience in ("client", "pro"):
+        video = by_key.get((audience, lang)) or by_key.get((audience, "fr"))
+        if video and video.file:
+            videos.append({"audience": audience, "label": texts[f"video_{audience}"], "url": video.file.url})
+    return videos
+
+
 def landing(request):
     """Site vitrine public (français / arabe / anglais) : présentation de BRICOOL, données en direct, téléchargement."""
     from .models import SiteText
@@ -379,6 +398,7 @@ def landing(request):
             {"d": d, "label": ar if lang == "ar" else CATEGORY_NAMES_EN.get(fr, fr) if lang == "en" else fr}
             for d, fr, ar in _SITE_TILES
         ],
+        "guide_videos": _site_guide_videos(lang, texts),
         "download_client": settings.DOWNLOAD_CLIENT_URL,
         "download_pro": settings.DOWNLOAD_PRO_URL,
         "legal_name": settings.LEGAL_NAME,

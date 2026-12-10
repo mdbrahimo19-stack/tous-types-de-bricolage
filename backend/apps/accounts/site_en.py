@@ -19,6 +19,9 @@ SITE_TEXT_EN = {
     "mock_q": "What do you need?", "mock_card": "Describe your problem",
     "mock_card_sub": "Nearby professionals receive your request.",
     "how_title": "How it works", "how_sub": "Three steps, no searching or calling at random.",
+    "videos_title": "Watch how it works",
+    "videos_sub": "Two short videos explain everything: one for customers, one for professionals.",
+    "video_client": "I'm looking for a professional", "video_pro": "I'm a professional",
     "steps": [
         {"t": "Describe the need", "p": "A leak, a socket, some painting: a few words and a photo are enough."},
         {"t": "Receive quotes", "p": "The nearest verified professionals send you their price and timing."},
