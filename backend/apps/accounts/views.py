@@ -138,6 +138,16 @@ class MePrivacyView(APIView):
         return Response(UserSerializer(request.user, context={"request": request}).data)
 
 
+class MeProTermsView(APIView):
+    """POST /api/auth/me/pro-terms/ : le professionnel accepte la version actuelle des conditions d'utilisation."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        request.user.accept_pro_terms(settings.PRO_TERMS_VERSION)
+        return Response(UserSerializer(request.user, context={"request": request}).data)
+
+
 class MeBecomeProviderView(APIView):
     """POST /api/auth/me/become-provider/ : un client passe à l'espace artisan (profil « en attente »)."""
 
@@ -472,6 +482,21 @@ def privacy_policy(request):
         "transfer_text_en": transfer_en,
     }
     return render(request, "legal/confidentialite.html", context)
+
+
+def pro_terms(request):
+    """Page publique « Conditions d'utilisation pour les professionnels » (français, arabe, anglais)."""
+    return render(request, "legal/conditions_pro.html", {
+        "version": settings.PRO_TERMS_VERSION,
+        "legal_name": settings.LEGAL_NAME,
+        "contact_email": settings.PRIVACY_CONTACT_EMAIL,
+        "free_points": settings.POINTS_WELCOME_FREE,
+        "points_per_contact": settings.POINTS_PER_CONTACT,
+        "point_value": settings.POINT_VALUE_DA,
+        "contact_price": settings.POINTS_PER_CONTACT * settings.POINT_VALUE_DA,
+        "block_points": settings.POINTS_BLOCK_AT,
+        "block_price": settings.POINTS_BLOCK_AT * settings.POINT_VALUE_DA,
+    })
 
 
 MAX_PHOTO_BYTES = 5 * 1024 * 1024

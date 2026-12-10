@@ -4,7 +4,7 @@ from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import include, path
 
-from apps.accounts.views import landing, privacy_policy
+from apps.accounts.views import landing, privacy_policy, pro_terms
 
 
 def health(_request):
@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/health/", health),
     # page publique (liens depuis les deux apps et la fiche Play Store)
     path("confidentialite/", privacy_policy, name="privacy-policy"),
+    path("conditions-professionnels/", pro_terms, name="pro-terms"),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/", include("apps.catalog.urls")),
     path("api/", include("apps.locations.urls")),

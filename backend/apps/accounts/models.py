@@ -54,11 +54,28 @@ class User(AbstractBaseUser, PermissionsMixin):
     privacy_version = models.CharField(_("politique de confidentialité acceptée"), max_length=20, blank=True)
     privacy_accepted_at = models.DateTimeField(_("acceptée le"), null=True, blank=True)
 
+    # preuve d'acceptation des conditions d'utilisation pour les professionnels : version et date
+    pro_terms_version = models.CharField(_("conditions professionnels acceptées"), max_length=20, blank=True)
+    pro_terms_accepted_at = models.DateTimeField(_("conditions acceptées le"), null=True, blank=True)
+
     def accept_privacy(self, version, save=True):
         self.privacy_version = version
         self.privacy_accepted_at = timezone.now()
         if save:
             self.save(update_fields=["privacy_version", "privacy_accepted_at"])
+
+    def accept_pro_terms(self, version, save=True):
+        self.pro_terms_version = version
+        self.pro_terms_accepted_at = timezone.now()
+        if save:
+            self.save(update_fields=["pro_terms_version", "pro_terms_accepted_at"])
+
+    @property
+    def pro_terms_required(self):
+        """Vrai pour un professionnel qui n'a pas accepté la version actuelle des conditions."""
+        from django.conf import settings
+
+        return self.is_provider and self.pro_terms_version != settings.PRO_TERMS_VERSION
 
     objects = UserManager()
 

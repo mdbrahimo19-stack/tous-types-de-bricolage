@@ -37,6 +37,7 @@ class _HomeShellState extends State<HomeShell> {
     final session = context.watch<Session>();
     // loi 18-07 : un compte existant doit accepter la version actuelle de la politique
     if (session.privacyRequired) return const PrivacyGateScreen();
+    if (session.proTermsRequired) return const ProTermsGateScreen();
     final provider = session.asProvider;
     if (_lastMode != provider) {
       _index = 0; // changement de mode : retour au premier onglet
@@ -151,6 +152,13 @@ class ProfileScreen extends StatelessWidget {
             trailing: const Icon(Icons.open_in_new, size: 18),
             onTap: () => openPrivacyPolicy(context),
           ),
+          if (session.asProvider)
+            ListTile(
+              leading: const Icon(Icons.gavel_outlined),
+              title: Text(context.tr('pro_terms_title')),
+              trailing: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => openProTerms(context),
+            ),
           ListTile(
             leading: const Icon(Icons.folder_shared_outlined),
             title: Text(context.tr('data_title')),

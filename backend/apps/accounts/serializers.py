@@ -48,6 +48,8 @@ class UserSerializer(serializers.ModelSerializer):
     provider_profile = ProviderProfileSerializer(read_only=True)
     # vrai tant que l'utilisateur n'a pas accepté la version actuelle de la politique
     privacy_required = serializers.SerializerMethodField()
+    # vrai pour un professionnel tant qu'il n'a pas accepté la version actuelle des conditions pro
+    pro_terms_required = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -55,9 +57,10 @@ class UserSerializer(serializers.ModelSerializer):
             "id", "phone", "email", "full_name", "photo", "is_client", "is_provider",
             "phone_verified", "language", "date_joined", "client_profile", "provider_profile",
             "privacy_version", "privacy_accepted_at", "privacy_required",
+            "pro_terms_version", "pro_terms_accepted_at", "pro_terms_required",
         )
         read_only_fields = ("id", "phone", "is_client", "is_provider", "phone_verified", "date_joined",
-                            "privacy_version", "privacy_accepted_at")
+                            "privacy_version", "privacy_accepted_at", "pro_terms_version", "pro_terms_accepted_at")
 
     def get_privacy_required(self, obj):
         from django.conf import settings

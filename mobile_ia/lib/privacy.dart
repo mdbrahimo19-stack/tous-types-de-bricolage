@@ -80,6 +80,77 @@ class _PrivacyGateScreenState extends State<PrivacyGateScreen> {
   }
 }
 
+/// Ouvre les conditions d'utilisation des professionnels (page publique du serveur, 3 langues).
+Future<void> openProTerms(BuildContext context) async {
+  final url = Uri.parse('${ServerConfig.baseUrl}/conditions-professionnels/#${context.lang}');
+  if (!await launchUrl(url, mode: LaunchMode.externalApplication) && context.mounted) {
+    showInfo(context, context.tr('card_open_failed'));
+  }
+}
+
+/// BRICOOL Pro : l'artisan doit accepter la version actuelle des conditions pro avant de travailler.
+class ProTermsGateScreen extends StatefulWidget {
+  const ProTermsGateScreen({super.key});
+
+  @override
+  State<ProTermsGateScreen> createState() => _ProTermsGateScreenState();
+}
+
+class _ProTermsGateScreenState extends State<ProTermsGateScreen> {
+  bool _checked = false;
+  bool _busy = false;
+
+  Future<void> _accept() async {
+    setState(() => _busy = true);
+    await runAction(context, () => context.read<Session>().acceptProTerms());
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.current;
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(padding: const EdgeInsets.fromLTRB(24, 40, 24, 24), children: [
+          Icon(Icons.gavel_outlined, size: 56, color: p.primary),
+          const SizedBox(height: 16),
+          Text(context.tr('pro_terms_title'),
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 12),
+          Text(context.tr('pro_terms_gate_text'),
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.5, color: p.muted)),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            onPressed: () => openProTerms(context),
+            icon: const Icon(Icons.open_in_new),
+            label: Text(context.tr('pro_terms_read')),
+          ),
+          const SizedBox(height: 12),
+          CheckboxListTile(
+            value: _checked,
+            onChanged: (v) => setState(() => _checked = v ?? false),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.tr('pro_terms_accept_label'), style: const TextStyle(fontSize: 13.5, height: 1.4)),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _checked && !_busy ? _accept : null,
+            child: _busy
+                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(context.tr('privacy_accept_btn')),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => context.read<Session>().logout(),
+            child: Text(context.tr('logout')),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 /// Droit d'accès : tout ce que BRICOOL conserve sur la personne, par rubrique, + copie complète.
 class MyDataScreen extends StatelessWidget {
   const MyDataScreen({super.key});

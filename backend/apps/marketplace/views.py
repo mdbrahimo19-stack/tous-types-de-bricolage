@@ -335,6 +335,13 @@ class QuoteViewSet(
         )
 
     def create(self, request, *args, **kwargs):
+        if request.user.pro_terms_required:
+            raise PermissionDenied(
+                {
+                    "detail": "Acceptez les conditions des professionnels avant d'envoyer un devis.",
+                    "code": "pro_terms_required",
+                }
+            )
         req = self._get_open_request(request.data.get("request"))
         profile = _provider_profile(request.user)
         self._check_provider_can_serve(profile, req)

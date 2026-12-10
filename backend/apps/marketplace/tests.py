@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -12,6 +13,7 @@ def make_provider(phone, category, communes, *, verified=True, lat=None, lng=Non
     user = User.objects.create_user(
         phone=phone, phone_verified=True, is_provider=True, full_name="Presta Test"
     )
+    user.accept_pro_terms(settings.PRO_TERMS_VERSION)
     ClientProfile.objects.create(user=user)
     profile = ProviderProfile.objects.create(
         user=user,

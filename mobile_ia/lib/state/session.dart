@@ -49,6 +49,15 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Dans BRICOOL Pro : vrai tant que l'artisan n'a pas accepté la version actuelle des conditions pro.
+  bool get proTermsRequired => asProvider && user?['pro_terms_required'] == true;
+
+  Future<void> acceptProTerms() async {
+    user = (await api.post('/api/auth/me/pro-terms/') as Map).cast<String, dynamic>();
+    await _cacheUser();
+    notifyListeners();
+  }
+
   /// Vrai pendant le démarrage (l'app affiche un écran de chargement au lieu de rester figée).
   bool initializing = false;
 
