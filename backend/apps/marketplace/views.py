@@ -38,7 +38,7 @@ from .models import (
     Review,
     ServiceRequest,
 )
-from . import dispatch
+from . import attendance, dispatch
 from .notifications import notify, notify_many
 from .permissions import IsRequestOwner, IsVerifiedProvider
 from .reputation import recompute_provider_reputation
@@ -625,6 +625,19 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             raise PermissionDenied("Seul le prestataire démarre la mission.")
         if not mission.arrived_at:
             raise ArrivalError("arrival_required", "Appuyez sur « Je suis arrivé » une fois chez le client.")
+        return self._reply(mission)
+
+    @action(detail=True, methods=["post"])
+    def attendance(self, request, pk=None):
+        """Le client répond à « L'artisan est-il venu ? » ({"came": true|false})."""
+        mission = self.get_object()
+        if not self._is_client(mission):
+            raise PermissionDenied("Seul le client répond à cette question.")
+        came = request.data.get("came")
+        if not isinstance(came, bool):
+            raise ValidationError({"came": "Répondez par oui ou non."})
+        if attendance.record_answer(mission, came) is None:
+            raise ValidationError("Cette question n'est pas (ou plus) ouverte pour cette mission.")
         return self._reply(mission)
 
     @action(detail=True, methods=["post"], url_path="client-absent")

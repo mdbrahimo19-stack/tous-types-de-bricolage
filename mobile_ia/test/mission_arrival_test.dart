@@ -11,19 +11,24 @@ const _proPhone = '+213770777888';
 
 /// Faux serveur : une mission planifiée demain, vue par le professionnel.
 class _FakeApi extends ApiClient {
-  _FakeApi({this.distanceRefused});
+  _FakeApi({this.distanceRefused, this.scheduledIn = const Duration(days: 1)});
 
   /// Si non nul, « Je suis arrivé » est refusé : trop loin de cette distance (m).
   final int? distanceRefused;
+
+  /// Rendez-vous dans… (négatif = déjà passé).
+  final Duration scheduledIn;
   final posts = <String, Object?>{};
   bool arrived = false;
+  bool? clientSaysCame;
 
   @override
   Future<dynamic> get(String path, {Map<String, String>? query, Duration? timeout}) async => {
         'id': 7,
         'request': 3,
-        'status': arrived ? 'in_progress' : 'planned',
-        'scheduled_at': DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String(),
+        'status': arrived ? 'in_progress' : (clientSaysCame == false ? 'cancelled' : 'planned'),
+        'scheduled_at': DateTime.now().add(scheduledIn).toUtc().toIso8601String(),
+        'client_says_came': clientSaysCame,
         'confirmed_by_client': true,
         'confirmed_by_provider': true,
         'amount_due': '4000.00',
@@ -44,12 +49,13 @@ class _FakeApi extends ApiClient {
       }
       arrived = true;
     }
+    if (path.endsWith('/attendance/')) clientSaysCame = (body as Map)['came'] as bool;
     return {};
   }
 }
 
-Future<_FakeApi> _open(WidgetTester tester, _FakeApi api, {bool mocked = false}) async {
-  final session = Session(api)..user = {'phone': _proPhone};
+Future<_FakeApi> _open(WidgetTester tester, _FakeApi api, {bool mocked = false, String phone = _proPhone}) async {
+  final session = Session(api)..user = {'phone': phone};
   await tester.pumpWidget(ChangeNotifierProvider.value(
     value: session,
     child: MaterialApp(
@@ -94,6 +100,28 @@ void main() {
     await _tapArrive(tester);
     expect(find.textContaining('Vous êtes à 850 m'), findsOneWidget);
     expect(find.byKey(const Key('mission_arrived')), findsNothing);
+  });
+
+  testWidgets('client : rendez-vous demain, pas encore de question', (tester) async {
+    await _open(tester, _FakeApi(), phone: '+213661777888');
+    expect(find.byKey(const Key('attendance_question')), findsNothing);
+    expect(find.byKey(const Key('mission_arrive')), findsNothing);
+  });
+
+  testWidgets('client : « L\'artisan est-il venu ? » → Non, après confirmation', (tester) async {
+    final api = await _open(tester, _FakeApi(scheduledIn: const Duration(hours: -2)), phone: '+213661777888');
+    expect(find.byKey(const Key('attendance_question')), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.byKey(const Key('attendance_no')), 200);
+    await tester.tap(find.byKey(const Key('attendance_no')));
+    await tester.pumpAndSettle();
+    // bouton « confirmer » de la boîte de dialogue
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+
+    expect(api.posts['/api/missions/7/attendance/'], {'came': false});
+    expect(find.byKey(const Key('attendance_no_done')), findsOneWidget);
+    expect(find.byKey(const Key('attendance_question')), findsNothing);
   });
 
   testWidgets('fausse position : le signal est transmis au serveur', (tester) async {

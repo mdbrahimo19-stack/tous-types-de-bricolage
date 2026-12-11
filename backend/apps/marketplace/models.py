@@ -182,6 +182,10 @@ class Mission(models.Model):
     arrival_distance_m = models.PositiveIntegerField(_("distance à l'arrivée (m)"), null=True, blank=True)
     client_absent_at = models.DateTimeField(_("client absent signalé le"), null=True, blank=True)
     points_refunded_at = models.DateTimeField(_("points rendus le"), null=True, blank=True)
+    # « L'artisan est-il venu ? » (question posée au client après le rendez-vous)
+    attendance_asked_at = models.DateTimeField(_("question « venu ? » envoyée le"), null=True, blank=True)
+    client_says_came = models.BooleanField(_("selon le client, l'artisan est venu"), null=True, blank=True)
+    client_answered_at = models.DateTimeField(_("réponse du client le"), null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -196,6 +196,11 @@ POINTS_BLOCK_AT = int(os.environ.get("POINTS_BLOCK_AT", 200))
 ARRIVAL_RADIUS_M = int(os.environ.get("ARRIVAL_RADIUS_M", 200))
 ARRIVAL_COMMUNE_RADIUS_M = int(os.environ.get("ARRIVAL_COMMUNE_RADIUS_M", 3000))
 ARRIVAL_SETTLE_HOURS = int(os.environ.get("ARRIVAL_SETTLE_HOURS", 48))
+# « L'artisan est-il venu ? » : demandé au client ATTENDANCE_ASK_AFTER_MINUTES après le rendez-vous
+# si l'artisan n'a pas confirmé son arrivée. À NO_SHOW_SUSPEND_AT « non », l'artisan est suspendu
+# (remis « en attente » de vérification) jusqu'à la décision de l'administrateur.
+ATTENDANCE_ASK_AFTER_MINUTES = int(os.environ.get("ATTENDANCE_ASK_AFTER_MINUTES", 60))
+NO_SHOW_SUSPEND_AT = int(os.environ.get("NO_SHOW_SUSPEND_AT", 3))
 # Compte BaridiMob qui reçoit les paiements (affiché aux bricoleurs dans l'app)
 BARIDIMOB_RIP = os.environ.get("BARIDIMOB_RIP", "")
 BARIDIMOB_NAME = os.environ.get("BARIDIMOB_NAME", "")

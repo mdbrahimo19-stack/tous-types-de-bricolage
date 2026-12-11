@@ -60,7 +60,7 @@ services:
         condition: service_healthy
     volumes:
       - ./secrets:/app/secrets:ro  # le scheduler envoie aussi des notifications (vagues suivantes)
-    command: sh -c "while true; do python manage.py dispatch_requests; python manage.py expire_requests; python manage.py purge_personal_data; sleep 300; done"
+    command: sh -c "while true; do python manage.py dispatch_requests; python manage.py expire_requests; python manage.py ask_attendance; python manage.py purge_personal_data; sleep 300; done"
 
   caddy:
     image: caddy:2-alpine

@@ -464,6 +464,15 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
               .where((s) => s != null && '$s'.isNotEmpty)
               .join(', ');
 
+          // « L'artisan est-il venu ? » : après l'heure du rendez-vous, sans arrivée confirmée par GPS
+          final scheduledAt = DateTime.tryParse('${m['scheduled_at'] ?? ''}');
+          final askAttendance = !isProvider &&
+              schedulable &&
+              m['arrived_at'] == null &&
+              m['client_says_came'] == null &&
+              scheduledAt != null &&
+              DateTime.now().isAfter(scheduledAt);
+
           final actions = <Widget>[
             if (schedulable && m['scheduled_at'] != null && !confirmedByMe)
               FilledButton(onPressed: () => _do('confirm'), child: Text(context.tr('confirm_slot'))),
@@ -546,6 +555,35 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
                     key: const Key('mission_arrived'), style: const TextStyle(color: Colors.green)),
               if (m['client_absent_at'] != null)
                 Text(context.tr('client_absent_done'), style: const TextStyle(color: Colors.orange)),
+              if (askAttendance)
+                Card(
+                  key: const Key('attendance_question'),
+                  margin: const EdgeInsets.only(top: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(context.tr('attendance_q'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Wrap(spacing: 8, runSpacing: 8, children: [
+                        FilledButton(
+                          key: const Key('attendance_yes'),
+                          onPressed: () => _do('attendance', body: {'came': true}),
+                          child: Text(context.tr('attendance_yes')),
+                        ),
+                        OutlinedButton(
+                          key: const Key('attendance_no'),
+                          onPressed: () => _do('attendance', body: {'came': false}, confirmKey: 'attendance_no_confirm'),
+                          child: Text(context.tr('attendance_no')),
+                        ),
+                      ]),
+                    ]),
+                  ),
+                ),
+              if (!isProvider && m['client_says_came'] == true && m['arrived_at'] == null)
+                Text(context.tr('attendance_yes_done'), style: Theme.of(context).textTheme.bodySmall),
+              if (m['client_says_came'] == false)
+                Text(context.tr(isProvider ? 'attendance_no_done_pro' : 'attendance_no_done'),
+                    key: const Key('attendance_no_done'), style: const TextStyle(color: Colors.orange)),
               if (isProvider && schedulable) ...[
                 const SizedBox(height: 4),
                 Text(context.tr('arrive_hint'), style: Theme.of(context).textTheme.bodySmall),
