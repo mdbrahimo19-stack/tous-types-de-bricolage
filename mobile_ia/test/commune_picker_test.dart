@@ -57,8 +57,8 @@ void main() {
         onChanged: (c) => chosen = c,
       ),
     );
-    expect(find.text('Pour recevoir les demandes des clients de votre secteur.'), findsOneWidget);
-    await tester.tap(find.text('Utiliser ma position actuelle'));
+    expect(find.text('Les chantiers proches de vous vous arriveront en priorité.'), findsOneWidget);
+    await tester.tap(find.text('Trouver ma commune par GPS'));
     await tester.pumpAndSettle();
 
     expect(find.text('Ouled Fayet, Alger, 16094'), findsOneWidget);
@@ -94,7 +94,7 @@ void main() {
         onChanged: (_) {},
       ),
     );
-    await tester.tap(find.text('Utiliser ma position actuelle'));
+    await tester.tap(find.text('Trouver ma commune par GPS'));
     await tester.pumpAndSettle();
     expect(find.textContaining('hors des wilayas couvertes'), findsOneWidget);
   });

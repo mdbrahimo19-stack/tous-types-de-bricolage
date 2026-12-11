@@ -29,7 +29,7 @@ class CommuneChoice {
   }
 }
 
-/// Champ « Commune » : bouton « Utiliser ma position actuelle » (la commune la plus proche est
+/// Champ « Commune » : bouton « Trouver ma commune par GPS » (la commune la plus proche est
 /// calculée par le serveur BRICOOL) ou recherche par nom / code postal.
 class CommunePicker extends StatefulWidget {
   const CommunePicker({
