@@ -186,6 +186,7 @@ class Mission(models.Model):
     attendance_asked_at = models.DateTimeField(_("question « venu ? » envoyée le"), null=True, blank=True)
     client_says_came = models.BooleanField(_("selon le client, l'artisan est venu"), null=True, blank=True)
     client_answered_at = models.DateTimeField(_("réponse du client le"), null=True, blank=True)
+    absence_contested_at = models.DateTimeField(_("absence contestée par le client le"), null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -365,3 +366,53 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M} · {self.action}"
+
+
+class SuspiciousEvent(models.Model):
+    """Comportement suspect à vérifier par l'administrateur (absence, complicité, faux avis…)."""
+
+    class Kind(models.TextChoices):
+        NO_SHOW = "no_show", _("Artisan absent selon le client")
+        REFUND_LIMIT = "refund_limit", _("Trop de points rendus ce mois-ci")
+        SAME_PAIR = "same_pair", _("Annulations répétées entre les mêmes personnes")
+        ABSENCE_CONTESTED = "absence_contested", _("« Client absent » contesté par le client")
+        FAKE_REVIEW = "fake_review", _("Avis peut-être faux")
+
+    kind = models.CharField(_("type"), max_length=20, choices=Kind.choices)
+    provider = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="suspicious_events",
+        verbose_name=_("artisan"),
+    )
+    client = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name=_("client"),
+    )
+    mission = models.ForeignKey(Mission, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    details = models.TextField(_("détails"), blank=True)
+    resolved = models.BooleanField(_("traité"), default=False)
+    admin_note = models.TextField(_("note de l'administrateur"), blank=True)
+    created_at = models.DateTimeField(_("détecté le"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("comportement suspect")
+        verbose_name_plural = _("comportements suspects")
+        ordering = ("resolved", "-created_at")
+
+    def __str__(self):
+        return f"{self.get_kind_display()} · {self.provider}"
+
+
+class DeviceSighting(models.Model):
+    """Quel compte a utilisé quel téléphone (empreinte du jeton push, jamais le jeton lui-même).
+
+    Sert à repérer un « client » qui utilise le même téléphone que l'artisan qu'il évalue.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    device_hash = models.CharField(max_length=64, db_index=True)
+    last_seen_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _("téléphone utilisé")
+        verbose_name_plural = _("téléphones utilisés")
+        constraints = [models.UniqueConstraint(fields=["user", "device_hash"], name="uniq_appareil_par_compte")]

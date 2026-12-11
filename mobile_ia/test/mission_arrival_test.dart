@@ -11,7 +11,11 @@ const _proPhone = '+213770777888';
 
 /// Faux serveur : une mission planifiée demain, vue par le professionnel.
 class _FakeApi extends ApiClient {
-  _FakeApi({this.distanceRefused, this.scheduledIn = const Duration(days: 1)});
+  _FakeApi({this.distanceRefused, this.scheduledIn = const Duration(days: 1), this.clientAbsent = false});
+
+  /// L'artisan a déclaré « client absent ».
+  final bool clientAbsent;
+  bool contested = false;
 
   /// Si non nul, « Je suis arrivé » est refusé : trop loin de cette distance (m).
   final int? distanceRefused;
@@ -26,14 +30,15 @@ class _FakeApi extends ApiClient {
   Future<dynamic> get(String path, {Map<String, String>? query, Duration? timeout}) async => {
         'id': 7,
         'request': 3,
-        'status': arrived ? 'in_progress' : (clientSaysCame == false ? 'cancelled' : 'planned'),
+        'status': arrived ? 'in_progress' : (clientSaysCame == false || clientAbsent ? 'cancelled' : 'planned'),
         'scheduled_at': DateTime.now().add(scheduledIn).toUtc().toIso8601String(),
         'client_says_came': clientSaysCame,
         'confirmed_by_client': true,
         'confirmed_by_provider': true,
         'amount_due': '4000.00',
         'arrived_at': arrived ? DateTime.now().toUtc().toIso8601String() : null,
-        'client_absent_at': null,
+        'client_absent_at': clientAbsent ? DateTime.now().toUtc().toIso8601String() : null,
+        'absence_contested_at': contested ? DateTime.now().toUtc().toIso8601String() : null,
         'points_status': arrived ? 'settled' : 'reserved',
         'request_detail': {'title': 'Fuite', 'description': 'd', 'category': 'Plomberie', 'photos': []},
         'client_contact': {'full_name': 'Karim', 'phone': '+213661777888'},
@@ -50,6 +55,7 @@ class _FakeApi extends ApiClient {
       arrived = true;
     }
     if (path.endsWith('/attendance/')) clientSaysCame = (body as Map)['came'] as bool;
+    if (path.endsWith('/contest-absence/')) contested = true;
     return {};
   }
 }
@@ -122,6 +128,23 @@ void main() {
     expect(api.posts['/api/missions/7/attendance/'], {'came': false});
     expect(find.byKey(const Key('attendance_no_done')), findsOneWidget);
     expect(find.byKey(const Key('attendance_question')), findsNothing);
+  });
+
+  testWidgets('client : contester un faux « client absent »', (tester) async {
+    final api = await _open(
+      tester,
+      _FakeApi(scheduledIn: const Duration(minutes: -20), clientAbsent: true),
+      phone: '+213661777888',
+    );
+    await tester.scrollUntilVisible(find.byKey(const Key('contest_absence')), 200);
+    await tester.tap(find.byKey(const Key('contest_absence')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+
+    expect(api.posts.containsKey('/api/missions/7/contest-absence/'), isTrue);
+    expect(find.byKey(const Key('contest_done')), findsOneWidget);
+    expect(find.byKey(const Key('contest_absence')), findsNothing);
   });
 
   testWidgets('fausse position : le signal est transmis au serveur', (tester) async {

@@ -364,9 +364,13 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
     }
     if (!mounted) return;
     try {
-      await context.api.post('$_base/$action/', fix.arrivalJson());
+      final reply = await context.api.post('$_base/$action/', fix.arrivalJson());
       if (!mounted) return;
-      showInfo(context, context.tr(action == 'arrive' ? 'arrive_ok' : 'client_absent_ok'));
+      final refunded = reply is Map && reply['points_status'] == 'refunded';
+      showInfo(
+        context,
+        context.tr(action == 'arrive' ? 'arrive_ok' : (refunded ? 'client_absent_ok' : 'client_absent_ok_no_refund')),
+      );
       _key.currentState?.reload();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -380,6 +384,14 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
     } catch (e) {
       if (mounted) showError(context, e);
     }
+  }
+
+  /// Le client peut contester « client absent » pendant 48 h.
+  bool _contestOpen(Json m) {
+    final at = DateTime.tryParse('${m['client_absent_at'] ?? ''}');
+    return at != null &&
+        m['absence_contested_at'] == null &&
+        DateTime.now().isBefore(at.add(const Duration(hours: 48)));
   }
 
   /// « Client absent » possible à partir de 30 min avant le rendez-vous.
@@ -555,6 +567,19 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
                     key: const Key('mission_arrived'), style: const TextStyle(color: Colors.green)),
               if (m['client_absent_at'] != null)
                 Text(context.tr('client_absent_done'), style: const TextStyle(color: Colors.orange)),
+              if (m['absence_contested_at'] != null)
+                Text(context.tr(isProvider ? 'contest_done_pro' : 'contest_done'),
+                    key: const Key('contest_done'), style: const TextStyle(color: Colors.orange)),
+              if (!isProvider && _contestOpen(m))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: OutlinedButton.icon(
+                    key: const Key('contest_absence'),
+                    icon: const Icon(Icons.report_outlined),
+                    onPressed: () => _do('contest-absence', confirmKey: 'contest_confirm'),
+                    label: Text(context.tr('contest_absence')),
+                  ),
+                ),
               if (askAttendance)
                 Card(
                   key: const Key('attendance_question'),

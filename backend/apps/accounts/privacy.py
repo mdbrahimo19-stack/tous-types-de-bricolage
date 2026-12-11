@@ -153,6 +153,7 @@ def anonymize_user(user):
     Notification.objects.filter(recipient=user).delete()
     _model("accounts.DailyVisit").objects.filter(user=user).delete()
     DeviceToken.objects.filter(user=user).delete()
+    _model("marketplace.DeviceSighting").objects.filter(user=user).delete()
     PhoneOTP.objects.filter(phone=real_phone).delete()
 
     profile = getattr(user, "provider_profile", None)

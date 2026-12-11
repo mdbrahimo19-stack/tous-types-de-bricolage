@@ -4,20 +4,17 @@ Un « non » annule la mission (le client peut republier), prévient l'administr
 une absence. À NO_SHOW_SUSPEND_AT absences, l'artisan est remis « en attente » de vérification :
 il ne reçoit plus de demandes jusqu'à la décision de l'administrateur.
 """
-import logging
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import ProviderProfile
 
-from .models import Mission, Quote, ServiceRequest
+from . import fraud
+from .models import Mission, Quote, ServiceRequest, SuspiciousEvent
 from .notifications import notify
-
-logger = logging.getLogger("ttb.marketplace")
 
 WAITING = (Mission.Status.PLANNED, Mission.Status.CONFIRMED)
 
@@ -111,25 +108,11 @@ def _handle_no_show(mission):
                 "Plusieurs clients signalent que vous n'êtes pas venu. Vous ne recevez plus de demandes "
                 "jusqu'à la vérification de votre compte par BRICOOL.",
             )
-    _email_admin(mission, count, suspended)
-
-
-def _email_admin(mission, count, suspended):
-    to = settings.PAYMENTS_NOTIFY_EMAIL
-    if not to:
-        return
-    provider = mission.provider
-    lines = [
-        "Un client signale que l'artisan n'est pas venu (aucune arrivée confirmée par GPS).",
-        "",
-        f"Artisan : {provider.full_name or '—'} ({provider.phone})",
-        f"Mission : #{mission.id} « {mission.request.title} »",
-        f"Absences signalées pour cet artisan : {count}",
-        "Compte SUSPENDU automatiquement (remis en attente)." if suspended else "",
-        "",
-        "Admin : /admin/marketplace/mission/?client_says_came__exact=0",
-    ]
-    try:
-        send_mail(f"Absence d'artisan signalée — {provider.phone}", "\n".join(lines), None, [to])
-    except Exception:  # l'email ne doit jamais bloquer la réponse du client
-        logger.exception("Email d'absence non envoyé (mission %s)", mission.pk)
+    details = (
+        "Le client signale que l'artisan n'est pas venu (aucune arrivée confirmée par GPS). "
+        f"Absences signalées pour cet artisan : {count}."
+    )
+    if suspended:
+        details += " Compte SUSPENDU automatiquement (remis en attente de vérification)."
+    fraud.flag(SuspiciousEvent.Kind.NO_SHOW, provider=provider, client=mission.request.client,
+               mission=mission, details=details)

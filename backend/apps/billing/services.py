@@ -118,6 +118,31 @@ def refund_contact(mission, reason):
     return account
 
 
+def revoke_refund(mission, reason):
+    """Reprend les points rendus pour cette mission (« client absent » contesté par le client).
+
+    Les points offerts restants partent en premier, le reste s'ajoute aux points dus.
+    """
+    refund = PointEntry.objects.filter(mission=mission, kind=PointEntry.Kind.REFUND).first()
+    if refund is None:
+        return None
+    total = refund.free_used - refund.due_delta  # due_delta est négatif dans un remboursement
+    with transaction.atomic():
+        account = PointsAccount.objects.select_for_update().get(pk=refund.account_id)
+        if PointEntry.objects.filter(mission=mission, kind=PointEntry.Kind.ADJUSTMENT).exists():
+            return account
+        free = min(account.free_points, total)
+        due = total - free
+        account.free_points -= free
+        account.points_due += due
+        account.save(update_fields=["free_points", "points_due", "updated_at"])
+        PointEntry.objects.create(
+            account=account, kind=PointEntry.Kind.ADJUSTMENT, free_used=free, due_delta=due,
+            mission=mission, note=f"{reason} · {mission.request.title}"[:255],
+        )
+    return account
+
+
 def submit_payment(profile, *, screenshot, reference="", admin_url=""):
     """Le bricoleur déclare avoir payé par BaridiMob et joint la capture."""
     account = account_for(profile)

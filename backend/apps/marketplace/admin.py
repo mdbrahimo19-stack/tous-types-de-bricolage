@@ -12,7 +12,27 @@ from .models import (
     RequestPhoto,
     Review,
     ServiceRequest,
+    SuspiciousEvent,
 )
+
+
+@admin.register(SuspiciousEvent)
+class SuspiciousEventAdmin(admin.ModelAdmin):
+    """Comportements suspects : absences, annulations répétées, « client absent » contesté, faux avis."""
+
+    list_display = ("created_at", "kind", "provider", "client", "mission", "resolved")
+    list_filter = ("resolved", "kind")
+    search_fields = ("provider__phone", "provider__full_name", "client__phone", "details")
+    readonly_fields = ("kind", "provider", "client", "mission", "details", "created_at")
+    fields = ("kind", "provider", "client", "mission", "details", "created_at", "resolved", "admin_note")
+    actions = ["mark_resolved"]
+
+    @admin.action(description="Marquer comme traité")
+    def mark_resolved(self, request, queryset):
+        queryset.update(resolved=True)
+
+    def has_add_permission(self, request):
+        return False
 
 
 class RequestPhotoInline(admin.TabularInline):

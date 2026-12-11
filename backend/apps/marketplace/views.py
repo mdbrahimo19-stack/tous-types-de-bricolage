@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import transaction
 from django.db.models import (
@@ -20,7 +22,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.accounts.models import PortfolioPhoto, ProviderProfile, User
+from apps.accounts.models import DeviceToken, PortfolioPhoto, ProviderProfile, User
 from apps.ai import services as ai
 from apps.billing import services as billing
 from apps.catalog.models import ProviderCategory
@@ -37,8 +39,9 @@ from .models import (
     RequestPhoto,
     Review,
     ServiceRequest,
+    SuspiciousEvent,
 )
-from . import attendance, dispatch
+from . import attendance, dispatch, fraud
 from .notifications import notify, notify_many
 from .permissions import IsRequestOwner, IsVerifiedProvider
 from .reputation import recompute_provider_reputation
@@ -116,7 +119,10 @@ def check_on_site(mission, data):
 
 
 def cancel_mission(mission, *, refund_reason=None):
-    """Annule une mission non démarrée ; rend les points au bricoleur si refund_reason est donné."""
+    """Annule une mission non démarrée ; rend les points au bricoleur si refund_reason est donné
+    et si les règles anti-complicité l'autorisent. Renvoie True si les points ont été rendus."""
+    if refund_reason and not fraud.check_refund(mission, refund_reason):
+        refund_reason = None
     with transaction.atomic():
         mission.status = Mission.Status.CANCELLED
         fields = ["status", "updated_at"]
@@ -130,6 +136,7 @@ def cancel_mission(mission, *, refund_reason=None):
         mission.quote.save(update_fields=["status", "updated_at"])
         if refund_reason:
             billing.refund_contact(mission, refund_reason)
+    return bool(refund_reason)
 
 
 class ServiceRequestViewSet(viewsets.ModelViewSet):
@@ -215,9 +222,9 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
             if mission.status not in (Mission.Status.PLANNED, Mission.Status.CONFIRMED):
                 raise ValidationError("L'artisan est déjà sur place : la demande ne peut plus être annulée.")
             refundable = mission.points_status == "reserved"
-            cancel_mission(mission, refund_reason="Client a annulé" if refundable else None)
+            refunded = cancel_mission(mission, refund_reason="Client a annulé" if refundable else None)
             notify(mission.provider, "mission_cancelled", "Mission annulée",
-                   "Le client a annulé." + (" Vos points vous sont rendus." if refundable else ""),
+                   "Le client a annulé." + (" Vos points vous sont rendus." if refunded else ""),
                    data={"mission_id": mission.id})
             instance.refresh_from_db()
             return Response(self.get_serializer(instance).data)
@@ -659,9 +666,35 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         mission.save(update_fields=["client_absent_at", "updated_at"])
         cancel_mission(mission, refund_reason="Client absent")
         notify(mission.request.client, "mission_cancelled", "Artisan venu, vous étiez absent",
-               f"L'artisan est venu pour « {mission.request.title} » mais ne vous a pas trouvé. "
-               "La mission est annulée : publiez une nouvelle demande si besoin.",
+               f"L'artisan dit être venu pour « {mission.request.title} » sans vous trouver. La mission est "
+               "annulée. Si c'est faux, ouvrez la mission et appuyez sur « C'est faux, j'étais là ».",
                data={"mission_id": mission.id})
+        return self._reply(mission)
+
+    @action(detail=True, methods=["post"], url_path="contest-absence")
+    def contest_absence(self, request, pk=None):
+        """Le client conteste « client absent » : l'artisan perd les points rendus, l'admin vérifie."""
+        mission = self.get_object()
+        if not self._is_client(mission):
+            raise PermissionDenied("Seul le client peut contester.")
+        if mission.client_absent_at is None or mission.absence_contested_at is not None:
+            raise ValidationError("Rien à contester pour cette mission.")
+        if timezone.now() > mission.client_absent_at + timedelta(hours=settings.CONTEST_ABSENCE_HOURS):
+            raise ValidationError("Le délai pour contester est dépassé : contactez BRICOOL.")
+        updated = Mission.objects.filter(pk=mission.pk, absence_contested_at__isnull=True).update(
+            absence_contested_at=timezone.now(), points_refunded_at=None,
+        )
+        if not updated:  # contesté en même temps par une autre requête
+            return self._reply(mission)
+        billing.revoke_refund(mission, "Absence contestée par le client")
+        fraud.flag(
+            SuspiciousEvent.Kind.ABSENCE_CONTESTED, provider=mission.provider, client=mission.request.client,
+            mission=mission, details="L'artisan a déclaré « client absent », le client affirme qu'il était là. "
+                                     "Les points rendus à l'artisan ont été repris.",
+        )
+        notify(mission.provider, "absence_contested", "Absence contestée",
+               f"Le client affirme qu'il était présent pour « {mission.request.title} ». "
+               "Les points vous ont été repris ; BRICOOL va vérifier.", data={"mission_id": mission.id})
         return self._reply(mission)
 
     @action(detail=True, methods=["post"])
@@ -733,10 +766,10 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         # le client annule : le bricoleur récupère ses points (pas s'il annule lui-même :
         # il a déjà reçu les coordonnées du client)
         refundable = self._is_client(mission) and mission.points_status == "reserved"
-        cancel_mission(mission, refund_reason="Client a annulé" if refundable else None)
+        refunded = cancel_mission(mission, refund_reason="Client a annulé" if refundable else None)
         other = mission.provider if self._is_client(mission) else mission.request.client
         body = "Annulation tardive (< 2 h)." if late else "La mission a été annulée."
-        if refundable:
+        if refunded:
             body += " Vos points vous sont rendus."
         notify(other, "mission_cancelled", "Mission annulée", body, data={"mission_id": mission.id})
         return self._reply(mission)
@@ -761,6 +794,14 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             **s.validated_data,
         )
         ai.record_review_verdict(review, verdict)
+        # faux client (même téléphone, ou demande faite chez l'artisan) : l'avis attend l'administrateur
+        suspicious = fraud.fake_review_reason(mission)
+        if suspicious:
+            Review.objects.filter(pk=review.pk).update(moderation_status=Review.Moderation.PENDING)
+            review.refresh_from_db()
+            fraud.flag(SuspiciousEvent.Kind.FAKE_REVIEW, provider=mission.provider,
+                       client=mission.request.client, mission=mission,
+                       details=f"{suspicious} L'avis ({review.rating}★) ne compte pas tant qu'il n'est pas validé.")
         self._set_request_status(mission, ServiceRequest.Status.EVALUATED)
         recompute_provider_reputation(mission.provider)
         notify(mission.provider, "review_received", "Nouvel avis",
@@ -948,9 +989,9 @@ class DeviceRegisterView(generics.GenericAPIView):
         if not token:
             raise ValidationError({"token": "Jeton manquant."})
         platform = request.data.get("platform", "android")
-        obj, _ = request.user.devices.update_or_create(
-            token=token, defaults={"platform": platform}
-        )
+        # un téléphone passe d'un compte à l'autre : le jeton suit le dernier compte connecté
+        DeviceToken.objects.update_or_create(token=token, defaults={"user": request.user, "platform": platform})
+        fraud.remember_device(request.user, token)
         return Response({"registered": True}, status=status.HTTP_201_CREATED)
 
     def delete(self, request):

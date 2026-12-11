@@ -201,6 +201,13 @@ ARRIVAL_SETTLE_HOURS = int(os.environ.get("ARRIVAL_SETTLE_HOURS", 48))
 # (remis « en attente » de vérification) jusqu'à la décision de l'administrateur.
 ATTENDANCE_ASK_AFTER_MINUTES = int(os.environ.get("ATTENDANCE_ASK_AFTER_MINUTES", 60))
 NO_SHOW_SUSPEND_AT = int(os.environ.get("NO_SHOW_SUSPEND_AT", 3))
+# Anti-complicité : au plus REFUNDS_PER_MONTH remboursements de points par artisan sur 30 jours,
+# aucun remboursement si le même client a déjà annulé avec le même artisan. « Client absent »
+# contestable par le client pendant CONTEST_ABSENCE_HOURS heures. Un avis est mis de côté si la
+# demande a été faite à moins de FAKE_REVIEW_RADIUS_M mètres de l'adresse de l'artisan.
+REFUNDS_PER_MONTH = int(os.environ.get("REFUNDS_PER_MONTH", 2))
+CONTEST_ABSENCE_HOURS = int(os.environ.get("CONTEST_ABSENCE_HOURS", 48))
+FAKE_REVIEW_RADIUS_M = int(os.environ.get("FAKE_REVIEW_RADIUS_M", 100))
 # Compte BaridiMob qui reçoit les paiements (affiché aux bricoleurs dans l'app)
 BARIDIMOB_RIP = os.environ.get("BARIDIMOB_RIP", "")
 BARIDIMOB_NAME = os.environ.get("BARIDIMOB_NAME", "")
