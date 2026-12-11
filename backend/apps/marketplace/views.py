@@ -15,7 +15,7 @@ from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -24,6 +24,7 @@ from apps.accounts.models import PortfolioPhoto, ProviderProfile, User
 from apps.ai import services as ai
 from apps.billing import services as billing
 from apps.catalog.models import ProviderCategory
+from apps.locations.geo import distance_m
 
 from .models import (
     Conversation,
@@ -69,6 +70,66 @@ MAX_PROVIDER_CATEGORIES = 5
 
 MAX_PHOTOS = 4
 DRAFT = ServiceRequest.Status.DRAFT
+MAX_GPS_ACCURACY_BONUS_M = 100  # marge tolérée pour l'imprécision du GPS
+ABSENT_REPORT_BEFORE = 30 * 60  # « client absent » possible 30 min avant le rendez-vous
+
+
+class ArrivalError(APIException):
+    """Erreur 400 avec un code lisible par l'application (gps_required, too_far, …)."""
+
+    status_code = 400
+
+    def __init__(self, code, message, **extra):
+        super().__init__({"detail": message, "code": code, **extra})
+
+
+def check_on_site(mission, data):
+    """Le GPS du bricoleur est-il chez le client ? Renvoie la distance en mètres (None si inconnue).
+
+    Une seule lecture de position, envoyée par le bricoleur : rien n'est suivi en arrière-plan.
+    """
+    try:
+        lat, lng = float(data.get("latitude")), float(data.get("longitude"))
+    except (TypeError, ValueError):
+        raise ArrivalError("gps_required", "Activez le GPS pour confirmer votre arrivée.")
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise ArrivalError("gps_required", "Position GPS invalide.")
+    if str(data.get("mocked", "")).lower() in ("true", "1"):
+        raise ArrivalError("mock_location", "Position GPS truquée : désactivez l'application de fausse position.")
+    req = mission.request
+    if req.latitude is not None and req.longitude is not None:
+        target, radius = (req.latitude, req.longitude), settings.ARRIVAL_RADIUS_M
+    elif req.commune.latitude is not None and req.commune.longitude is not None:
+        target, radius = (req.commune.latitude, req.commune.longitude), settings.ARRIVAL_COMMUNE_RADIUS_M
+    else:
+        return None  # adresse sans aucune position : rien à comparer
+    try:
+        accuracy = min(max(float(data.get("accuracy") or 0), 0), MAX_GPS_ACCURACY_BONUS_M)
+    except (TypeError, ValueError):
+        accuracy = 0
+    meters = distance_m(lat, lng, *target)
+    if meters > radius + accuracy:
+        raise ArrivalError(
+            "too_far", f"Vous êtes à {round(meters)} m de l'adresse du client.", distance_m=round(meters),
+        )
+    return round(meters)
+
+
+def cancel_mission(mission, *, refund_reason=None):
+    """Annule une mission non démarrée ; rend les points au bricoleur si refund_reason est donné."""
+    with transaction.atomic():
+        mission.status = Mission.Status.CANCELLED
+        fields = ["status", "updated_at"]
+        if refund_reason:
+            mission.points_refunded_at = timezone.now()
+            fields.append("points_refunded_at")
+        mission.save(update_fields=fields)
+        mission.request.status = ServiceRequest.Status.CANCELLED
+        mission.request.save(update_fields=["status", "updated_at"])
+        mission.quote.status = Quote.Status.REJECTED
+        mission.quote.save(update_fields=["status", "updated_at"])
+        if refund_reason:
+            billing.refund_contact(mission, refund_reason)
 
 
 class ServiceRequestViewSet(viewsets.ModelViewSet):
@@ -149,6 +210,17 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
         instance = self.get_object()
         if instance.status not in ServiceRequest.ACTIVE_STATUSES and instance.status != DRAFT:
             raise ValidationError("Cette demande ne peut plus être annulée.")
+        mission = Mission.objects.filter(request=instance).select_related("quote", "request").first()
+        if mission is not None:
+            if mission.status not in (Mission.Status.PLANNED, Mission.Status.CONFIRMED):
+                raise ValidationError("L'artisan est déjà sur place : la demande ne peut plus être annulée.")
+            refundable = mission.points_status == "reserved"
+            cancel_mission(mission, refund_reason="Client a annulé" if refundable else None)
+            notify(mission.provider, "mission_cancelled", "Mission annulée",
+                   "Le client a annulé." + (" Vos points vous sont rendus." if refundable else ""),
+                   data={"mission_id": mission.id})
+            instance.refresh_from_db()
+            return Response(self.get_serializer(instance).data)
         instance.status = ServiceRequest.Status.CANCELLED
         instance.save(update_fields=["status", "updated_at"])
         return Response(self.get_serializer(instance).data)
@@ -523,18 +595,60 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
 
     # --- exécution ---------------------------------------------------
     @action(detail=True, methods=["post"])
+    def arrive(self, request, pk=None):
+        """« Je suis arrivé » : le GPS confirme la présence chez le client, l'intervention démarre
+        et les points réservés deviennent définitifs."""
+        mission = self.get_object()
+        if not self._is_provider(mission):
+            raise PermissionDenied("Seul le prestataire confirme son arrivée.")
+        if mission.arrived_at:
+            return self._reply(mission)
+        if mission.status not in (Mission.Status.PLANNED, Mission.Status.CONFIRMED):
+            raise ValidationError("Mission non démarrable dans cet état.")
+        meters = check_on_site(mission, request.data)
+        now = timezone.now()
+        mission.arrived_at = now
+        mission.arrival_distance_m = meters
+        mission.status = Mission.Status.IN_PROGRESS
+        mission.started_at = now
+        mission.save(update_fields=["arrived_at", "arrival_distance_m", "status", "started_at", "updated_at"])
+        self._set_request_status(mission, ServiceRequest.Status.IN_PROGRESS)
+        notify(mission.request.client, "mission_started", "Votre artisan est arrivé",
+               f"Il est sur place pour « {mission.request.title} ».", data={"mission_id": mission.id})
+        return self._reply(mission)
+
+    @action(detail=True, methods=["post"])
     def start(self, request, pk=None):
+        """Ancienne action : démarrer passe désormais par « Je suis arrivé » (GPS)."""
         mission = self.get_object()
         if not self._is_provider(mission):
             raise PermissionDenied("Seul le prestataire démarre la mission.")
-        if mission.status not in (Mission.Status.PLANNED, Mission.Status.CONFIRMED):
-            raise ValidationError("Mission non démarrable dans cet état.")
-        mission.status = Mission.Status.IN_PROGRESS
-        mission.started_at = timezone.now()
-        mission.save(update_fields=["status", "started_at", "updated_at"])
-        self._set_request_status(mission, ServiceRequest.Status.IN_PROGRESS)
-        notify(mission.request.client, "mission_started", "Intervention démarrée",
-               f"Le prestataire a démarré « {mission.request.title} ».", data={"mission_id": mission.id})
+        if not mission.arrived_at:
+            raise ArrivalError("arrival_required", "Appuyez sur « Je suis arrivé » une fois chez le client.")
+        return self._reply(mission)
+
+    @action(detail=True, methods=["post"], url_path="client-absent")
+    def client_absent(self, request, pk=None):
+        """Le bricoleur est venu (GPS) mais le client n'est pas là : mission annulée, points rendus."""
+        mission = self.get_object()
+        if not self._is_provider(mission):
+            raise PermissionDenied("Seul le prestataire signale l'absence du client.")
+        if mission.status not in (Mission.Status.PLANNED, Mission.Status.CONFIRMED) or mission.arrived_at:
+            raise ValidationError("Signalement impossible dans cet état.")
+        if not mission.scheduled_at:
+            raise ValidationError("Fixez d'abord un rendez-vous avec le client.")
+        if (mission.scheduled_at - timezone.now()).total_seconds() > ABSENT_REPORT_BEFORE:
+            raise ValidationError("Le rendez-vous n'est pas encore arrivé.")
+        if mission.points_status != "reserved":
+            raise ValidationError("Délai dépassé : signalez le problème au support.")
+        check_on_site(mission, request.data)
+        mission.client_absent_at = timezone.now()
+        mission.save(update_fields=["client_absent_at", "updated_at"])
+        cancel_mission(mission, refund_reason="Client absent")
+        notify(mission.request.client, "mission_cancelled", "Artisan venu, vous étiez absent",
+               f"L'artisan est venu pour « {mission.request.title} » mais ne vous a pas trouvé. "
+               "La mission est annulée : publiez une nouvelle demande si besoin.",
+               data={"mission_id": mission.id})
         return self._reply(mission)
 
     @action(detail=True, methods=["post"])
@@ -603,14 +717,14 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
             and mission.scheduled_at
             and (mission.scheduled_at - timezone.now()).total_seconds() < 2 * 3600
         )
-        with transaction.atomic():
-            mission.status = Mission.Status.CANCELLED
-            mission.save(update_fields=["status", "updated_at"])
-            self._set_request_status(mission, ServiceRequest.Status.CANCELLED)
-            mission.quote.status = Quote.Status.REJECTED
-            mission.quote.save(update_fields=["status", "updated_at"])
+        # le client annule : le bricoleur récupère ses points (pas s'il annule lui-même :
+        # il a déjà reçu les coordonnées du client)
+        refundable = self._is_client(mission) and mission.points_status == "reserved"
+        cancel_mission(mission, refund_reason="Client a annulé" if refundable else None)
         other = mission.provider if self._is_client(mission) else mission.request.client
         body = "Annulation tardive (< 2 h)." if late else "La mission a été annulée."
+        if refundable:
+            body += " Vos points vous sont rendus."
         notify(other, "mission_cancelled", "Mission annulée", body, data={"mission_id": mission.id})
         return self._reply(mission)
 

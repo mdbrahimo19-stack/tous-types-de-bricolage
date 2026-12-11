@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../api/api_client.dart';
 import '../config.dart';
 import '../l10n.dart';
+import '../location.dart';
 import '../state/session.dart';
 import '../widgets/common.dart';
 
@@ -325,9 +326,12 @@ bool _isProviderSide(Json mission, Session session) =>
     (mission['provider_contact'] as Map?)?['phone'] == session.user?['phone'];
 
 class MissionDetailScreen extends StatefulWidget {
-  const MissionDetailScreen({super.key, required this.missionId});
+  const MissionDetailScreen({super.key, required this.missionId, this.locate = currentPosition});
 
   final int missionId;
+
+  /// Lecture GPS (remplaçable dans les tests).
+  final Future<GpsFix> Function() locate;
 
   @override
   State<MissionDetailScreen> createState() => _MissionDetailScreenState();
@@ -344,6 +348,44 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
     if (!mounted) return;
     final ok = await runAction(context, () => context.api.post('$_base/$action/', body));
     if (ok) _key.currentState?.reload();
+  }
+
+  /// « Je suis arrivé » / « Client absent » : une seule lecture GPS, vérifiée par le serveur.
+  Future<void> _onSite(String action, {String? confirmKey}) async {
+    if (confirmKey != null && !await confirmDialog(context, context.tr(confirmKey))) return;
+    if (!mounted) return;
+    showInfo(context, context.tr('gps_locating'));
+    final GpsFix fix;
+    try {
+      fix = await widget.locate();
+    } on GpsException catch (e) {
+      if (mounted) showError(context, ApiException(context.tr(e.l10nKey)));
+      return;
+    }
+    if (!mounted) return;
+    try {
+      await context.api.post('$_base/$action/', fix.arrivalJson());
+      if (!mounted) return;
+      showInfo(context, context.tr(action == 'arrive' ? 'arrive_ok' : 'client_absent_ok'));
+      _key.currentState?.reload();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      final body = e.body;
+      final code = body is Map ? '${body['code'] ?? ''}' : '';
+      if (const {'too_far', 'mock_location', 'gps_required'}.contains(code)) {
+        showError(context, ApiException(context.tr('arrive_err_$code', {'m': '${(body as Map)['distance_m'] ?? ''}'})));
+      } else {
+        showError(context, e);
+      }
+    } catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  /// « Client absent » possible à partir de 30 min avant le rendez-vous.
+  bool _absentOpen(Object? scheduledAt) {
+    final at = DateTime.tryParse('${scheduledAt ?? ''}');
+    return at != null && DateTime.now().isAfter(at.subtract(const Duration(minutes: 30)));
   }
 
   Future<void> _schedule() async {
@@ -433,9 +475,17 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
               ),
             if (isProvider && schedulable)
               FilledButton.icon(
-                icon: const Icon(Icons.play_arrow),
-                onPressed: () => _do('start'),
-                label: Text(context.tr('start')),
+                key: const Key('mission_arrive'),
+                icon: const Icon(Icons.where_to_vote),
+                onPressed: () => _onSite('arrive'),
+                label: Text(context.tr('arrive')),
+              ),
+            if (isProvider && schedulable && _absentOpen(m['scheduled_at']))
+              OutlinedButton.icon(
+                key: const Key('mission_client_absent'),
+                icon: const Icon(Icons.person_off_outlined),
+                onPressed: () => _onSite('client-absent', confirmKey: 'client_absent_confirm'),
+                label: Text(context.tr('client_absent')),
               ),
             if (isProvider && status == 'in_progress')
               FilledButton.icon(
@@ -491,6 +541,20 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
                 Text(context.tr(bothConfirmed ? 'slot_confirmed' : 'waiting_other'),
                     style: TextStyle(color: bothConfirmed ? Colors.green : Colors.orange)),
               ],
+              if (m['arrived_at'] != null)
+                Text(context.tr('arrived_at', {'t': formatDate(context, m['arrived_at'])}),
+                    key: const Key('mission_arrived'), style: const TextStyle(color: Colors.green)),
+              if (m['client_absent_at'] != null)
+                Text(context.tr('client_absent_done'), style: const TextStyle(color: Colors.orange)),
+              if (isProvider && schedulable) ...[
+                const SizedBox(height: 4),
+                Text(context.tr('arrive_hint'), style: Theme.of(context).textTheme.bodySmall),
+              ],
+              if (isProvider && m['points_status'] == 'reserved')
+                Text(context.tr('points_reserved_info'), key: const Key('mission_points_reserved'),
+                    style: Theme.of(context).textTheme.bodySmall),
+              if (isProvider && m['points_status'] == 'refunded')
+                Text(context.tr('points_refunded_info'), style: const TextStyle(color: Colors.green)),
               SectionTitle(context.tr('contact')),
               ListTile(
                 contentPadding: EdgeInsets.zero,

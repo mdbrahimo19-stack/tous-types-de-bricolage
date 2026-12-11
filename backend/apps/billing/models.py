@@ -82,6 +82,7 @@ class PointEntry(models.Model):
         CONTACT = "contact", _("Contact client")
         PAYMENT = "payment", _("Paiement validé")
         ADJUSTMENT = "adjustment", _("Ajustement administrateur")
+        REFUND = "refund", _("Points rendus (client annulé ou absent)")
 
     account = models.ForeignKey(PointsAccount, on_delete=models.CASCADE, related_name="entries")
     kind = models.CharField(max_length=12, choices=Kind.choices)
@@ -102,5 +103,9 @@ class PointEntry(models.Model):
             # un seul débit par mission
             models.UniqueConstraint(
                 fields=["mission"], condition=models.Q(kind="contact"), name="uniq_debit_par_mission"
+            ),
+            # et un seul remboursement
+            models.UniqueConstraint(
+                fields=["mission"], condition=models.Q(kind="refund"), name="uniq_remboursement_par_mission"
             ),
         ]

@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:ttb_mobile/api/api_client.dart';
+import 'package:ttb_mobile/location.dart';
+import 'package:ttb_mobile/screens/shared.dart';
+import 'package:ttb_mobile/state/session.dart';
+
+const _proPhone = '+213770777888';
+
+/// Faux serveur : une mission planifiée demain, vue par le professionnel.
+class _FakeApi extends ApiClient {
+  _FakeApi({this.distanceRefused});
+
+  /// Si non nul, « Je suis arrivé » est refusé : trop loin de cette distance (m).
+  final int? distanceRefused;
+  final posts = <String, Object?>{};
+  bool arrived = false;
+
+  @override
+  Future<dynamic> get(String path, {Map<String, String>? query, Duration? timeout}) async => {
+        'id': 7,
+        'request': 3,
+        'status': arrived ? 'in_progress' : 'planned',
+        'scheduled_at': DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String(),
+        'confirmed_by_client': true,
+        'confirmed_by_provider': true,
+        'amount_due': '4000.00',
+        'arrived_at': arrived ? DateTime.now().toUtc().toIso8601String() : null,
+        'client_absent_at': null,
+        'points_status': arrived ? 'settled' : 'reserved',
+        'request_detail': {'title': 'Fuite', 'description': 'd', 'category': 'Plomberie', 'photos': []},
+        'client_contact': {'full_name': 'Karim', 'phone': '+213661777888'},
+        'provider_contact': {'full_name': 'Presta', 'phone': _proPhone},
+      };
+
+  @override
+  Future<dynamic> post(String path, [Object? body]) async {
+    posts[path] = body;
+    if (path.endsWith('/arrive/')) {
+      if (distanceRefused != null) {
+        throw ApiException('trop loin', status: 400, body: {'code': 'too_far', 'distance_m': '$distanceRefused'});
+      }
+      arrived = true;
+    }
+    return {};
+  }
+}
+
+Future<_FakeApi> _open(WidgetTester tester, _FakeApi api, {bool mocked = false}) async {
+  final session = Session(api)..user = {'phone': _proPhone};
+  await tester.pumpWidget(ChangeNotifierProvider.value(
+    value: session,
+    child: MaterialApp(
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('fr'), Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: MissionDetailScreen(
+        missionId: 7,
+        locate: () async => GpsFix(36.7295, 3.0835, 12, mocked: mocked),
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+  return api;
+}
+
+Future<void> _tapArrive(WidgetTester tester) async {
+  await tester.scrollUntilVisible(find.byKey(const Key('mission_arrive')), 200);
+  await tester.tap(find.byKey(const Key('mission_arrive')));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('« Je suis arrivé » envoie la position une fois et affiche l\'arrivée', (tester) async {
+    final api = await _open(tester, _FakeApi());
+    expect(find.byKey(const Key('mission_points_reserved')), findsOneWidget);
+    // rendez-vous demain : pas encore de bouton « client absent »
+    expect(find.byKey(const Key('mission_client_absent')), findsNothing);
+
+    await _tapArrive(tester);
+
+    final body = api.posts['/api/missions/7/arrive/'] as Map;
+    expect(body['latitude'], 36.7295);
+    expect(body['accuracy'], 12);
+    expect(body['mocked'], false);
+    expect(find.byKey(const Key('mission_arrived')), findsOneWidget);
+    expect(find.byKey(const Key('mission_points_reserved')), findsNothing);
+  });
+
+  testWidgets('trop loin : la distance est affichée', (tester) async {
+    await _open(tester, _FakeApi(distanceRefused: 850));
+    await _tapArrive(tester);
+    expect(find.textContaining('Vous êtes à 850 m'), findsOneWidget);
+    expect(find.byKey(const Key('mission_arrived')), findsNothing);
+  });
+
+  testWidgets('fausse position : le signal est transmis au serveur', (tester) async {
+    final api = await _open(tester, _FakeApi(), mocked: true);
+    await _tapArrive(tester);
+    expect((api.posts['/api/missions/7/arrive/'] as Map)['mocked'], true);
+  });
+}

@@ -5,7 +5,7 @@ import 'l10n.dart';
 
 /// Position GPS du téléphone.
 class GpsFix {
-  const GpsFix(this.latitude, this.longitude, this.accuracy);
+  const GpsFix(this.latitude, this.longitude, this.accuracy, {this.mocked = false});
 
   final double latitude;
   final double longitude;
@@ -13,8 +13,14 @@ class GpsFix {
   /// Précision en mètres.
   final double accuracy;
 
+  /// Position venant d'une application de « fausse position » (Android le signale).
+  final bool mocked;
+
   /// Format attendu par le serveur (6 décimales au plus).
   Map<String, double> toJson() => {'latitude': round6(latitude), 'longitude': round6(longitude)};
+
+  /// « Je suis arrivé » : position + précision + signal de fausse position.
+  Map<String, Object> arrivalJson() => {...toJson(), 'accuracy': accuracy.round(), 'mocked': mocked};
 }
 
 double round6(double v) => double.parse(v.toStringAsFixed(6));
@@ -43,11 +49,11 @@ Future<GpsFix> currentPosition() async {
       final p = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
       );
-      return GpsFix(p.latitude, p.longitude, p.accuracy);
+      return GpsFix(p.latitude, p.longitude, p.accuracy, mocked: p.isMocked);
     } catch (_) {
       // pas de signal à temps : dernière position connue, si le téléphone en a une
       final last = await Geolocator.getLastKnownPosition();
-      if (last != null) return GpsFix(last.latitude, last.longitude, last.accuracy);
+      if (last != null) return GpsFix(last.latitude, last.longitude, last.accuracy, mocked: last.isMocked);
       throw const GpsException(GpsError.failed);
     }
   } on GpsException {

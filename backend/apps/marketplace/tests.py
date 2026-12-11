@@ -385,11 +385,16 @@ class MissionLifecycleTests(TestCase):
         req = ServiceRequest.objects.create(
             client=self.client_user, category=self.plomberie, title="Fuite",
             description="d", wilaya=self.wilaya, commune=self.kouba, urgency="today",
+            latitude="36.729000", longitude="3.083000",
         )
         req.publish()
         send_wave(req)
         q = self.pc.post("/api/quotes/", {"request": req.id, "amount": "4000", "lead_time_days": 1}, format="json")
         self.mission_id = self.cc.post(f"/api/quotes/{q.data['id']}/accept/").data["id"]
+
+    def _arrive(self, client=None, **gps):
+        body = {"latitude": 36.729100, "longitude": 3.083100, "accuracy": 10, **gps}
+        return (client or self.pc).post(f"/api/missions/{self.mission_id}/arrive/", body, format="json")
 
     def _full_run_until_completed(self):
         from django.utils import timezone as tz
@@ -400,7 +405,7 @@ class MissionLifecycleTests(TestCase):
         self.cc.post(f"/api/missions/{self.mission_id}/confirm/")
         r = self.pc.post(f"/api/missions/{self.mission_id}/confirm/")
         self.assertEqual(r.data["status"], "confirmed")
-        self.pc.post(f"/api/missions/{self.mission_id}/start/")
+        self.assertEqual(self._arrive().status_code, 200)
         return self.pc.post(f"/api/missions/{self.mission_id}/complete/")
 
     def test_happy_path_schedule_start_complete_pay_review(self):
@@ -432,7 +437,11 @@ class MissionLifecycleTests(TestCase):
                      {"scheduled_at": (tz.now() + timedelta(days=1)).isoformat()}, format="json")
         self.cc.post(f"/api/missions/{self.mission_id}/confirm/")
         self.pc.post(f"/api/missions/{self.mission_id}/confirm/")
+        self.assertEqual(self._arrive(self.cc).status_code, 403)
         self.assertEqual(self.cc.post(f"/api/missions/{self.mission_id}/start/").status_code, 403)
+        # démarrer sans « Je suis arrivé » est refusé
+        r = self.pc.post(f"/api/missions/{self.mission_id}/start/")
+        self.assertEqual((r.status_code, r.data["code"]), (400, "arrival_required"))
 
     def test_review_only_after_completion_and_once(self):
         self.assertEqual(

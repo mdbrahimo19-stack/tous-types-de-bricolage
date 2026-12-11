@@ -251,6 +251,7 @@ class MissionSerializer(serializers.ModelSerializer):
             "confirmed_by_client", "confirmed_by_provider", "started_at", "ended_at",
             "amount_due", "payment_method", "paid_at", "payment_confirmed_by_provider",
             "client_contact", "provider_contact", "created_at",
+            "arrived_at", "arrival_distance_m", "client_absent_at", "points_status", "points_deadline",
         )
         read_only_fields = fields
 

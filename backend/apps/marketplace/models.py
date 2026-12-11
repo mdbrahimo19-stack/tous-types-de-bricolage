@@ -177,8 +177,28 @@ class Mission(models.Model):
     payment_confirmed_by_provider = models.BooleanField(_("paiement confirmé par le prestataire"), default=False)
     payment_method = models.CharField(_("mode de paiement"), max_length=20, default="cash")
 
+    # « Je suis arrivé » : présence vérifiée par GPS (une seule lecture, pas de suivi)
+    arrived_at = models.DateTimeField(_("arrivé chez le client le"), null=True, blank=True)
+    arrival_distance_m = models.PositiveIntegerField(_("distance à l'arrivée (m)"), null=True, blank=True)
+    client_absent_at = models.DateTimeField(_("client absent signalé le"), null=True, blank=True)
+    points_refunded_at = models.DateTimeField(_("points rendus le"), null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def points_deadline(self):
+        """Sans arrivée, les points réservés deviennent définitifs à cette date."""
+        return (self.scheduled_at or self.created_at) + timedelta(hours=settings.ARRIVAL_SETTLE_HOURS)
+
+    @property
+    def points_status(self):
+        """reserved (encore remboursables) · settled (définitifs) · refunded (rendus)."""
+        if self.points_refunded_at:
+            return "refunded"
+        if self.arrived_at or self.status == self.Status.CANCELLED or timezone.now() > self.points_deadline:
+            return "settled"
+        return "reserved"
 
     class Meta:
         verbose_name = _("mission")

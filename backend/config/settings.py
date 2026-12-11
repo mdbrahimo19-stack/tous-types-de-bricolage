@@ -189,6 +189,13 @@ POINTS_PER_CONTACT = int(os.environ.get("POINTS_PER_CONTACT", 25))
 POINT_VALUE_DA = int(os.environ.get("POINT_VALUE_DA", 10))
 POINTS_WELCOME_FREE = int(os.environ.get("POINTS_WELCOME_FREE", 50))
 POINTS_BLOCK_AT = int(os.environ.get("POINTS_BLOCK_AT", 200))
+# Arrivée chez le client (« Je suis arrivé ») : le GPS du bricoleur doit être à moins de
+# ARRIVAL_RADIUS_M mètres de la demande (ARRIVAL_COMMUNE_RADIUS_M si la demande n'a que sa commune).
+# Les points du contact sont « réservés » jusqu'à l'arrivée ; ils sont rendus si le client annule
+# ou est absent, et deviennent définitifs ARRIVAL_SETTLE_HOURS heures après le rendez-vous.
+ARRIVAL_RADIUS_M = int(os.environ.get("ARRIVAL_RADIUS_M", 200))
+ARRIVAL_COMMUNE_RADIUS_M = int(os.environ.get("ARRIVAL_COMMUNE_RADIUS_M", 3000))
+ARRIVAL_SETTLE_HOURS = int(os.environ.get("ARRIVAL_SETTLE_HOURS", 48))
 # Compte BaridiMob qui reçoit les paiements (affiché aux bricoleurs dans l'app)
 BARIDIMOB_RIP = os.environ.get("BARIDIMOB_RIP", "")
 BARIDIMOB_NAME = os.environ.get("BARIDIMOB_NAME", "")

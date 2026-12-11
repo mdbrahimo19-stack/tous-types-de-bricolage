@@ -89,6 +89,35 @@ def charge_contact(profile, mission):
     return account
 
 
+def refund_contact(mission, reason):
+    """Rend au bricoleur les points réservés pour cette mission (client annulé ou absent).
+
+    Les points offerts reviennent en points offerts ; les points dus sont effacés. Si le bricoleur
+    a déjà payé ces points, le surplus lui revient en points offerts. Idempotent.
+    """
+    entry = PointEntry.objects.filter(mission=mission, kind=PointEntry.Kind.CONTACT).first()
+    if entry is None:
+        return None
+    try:
+        with transaction.atomic():
+            account = PointsAccount.objects.select_for_update().get(pk=entry.account_id)
+            if PointEntry.objects.filter(mission=mission, kind=PointEntry.Kind.REFUND).exists():
+                return account
+            due_back = min(entry.due_delta, account.points_due)
+            free_back = entry.free_used + (entry.due_delta - due_back)
+            account.points_due -= due_back
+            account.free_points += free_back
+            account.save(update_fields=["free_points", "points_due", "updated_at"])
+            # free_used = points offerts rendus ; due_delta négatif = points dus effacés
+            PointEntry.objects.create(
+                account=account, kind=PointEntry.Kind.REFUND, free_used=free_back, due_delta=-due_back,
+                mission=mission, note=f"{reason} · {mission.request.title}"[:255],
+            )
+    except IntegrityError:  # déjà rendu par une requête concurrente
+        return PointsAccount.objects.get(pk=entry.account_id)
+    return account
+
+
 def submit_payment(profile, *, screenshot, reference="", admin_url=""):
     """Le bricoleur déclare avoir payé par BaridiMob et joint la capture."""
     account = account_for(profile)
@@ -326,6 +355,7 @@ def summary(profile):
         "block_at": settings.POINTS_BLOCK_AT,
         "blocked": account.blocked,
         "points_per_contact": settings.POINTS_PER_CONTACT,
+        "points_reserved": _points_reserved(account),
         "point_value_da": settings.POINT_VALUE_DA,
         "baridimob": {"rip": settings.BARIDIMOB_RIP, "name": settings.BARIDIMOB_NAME},
         "pending_payment": _payment_json(pending) if pending else None,
@@ -342,6 +372,14 @@ def summary(profile):
             for e in account.entries.all()[:30]
         ],
     }
+
+
+def _points_reserved(account):
+    """Points de contacts encore remboursables (le bricoleur n'est pas encore arrivé)."""
+    entries = account.entries.filter(
+        kind=PointEntry.Kind.CONTACT, mission__arrived_at__isnull=True, mission__points_refunded_at__isnull=True,
+    ).exclude(mission__status="cancelled").select_related("mission")
+    return sum(e.free_used + e.due_delta for e in entries if e.mission.points_status == "reserved")
 
 
 def _payment_json(p):
