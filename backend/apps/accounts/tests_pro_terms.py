@@ -25,6 +25,12 @@ class ProTermsTests(TestCase):
             self.assertIn(anchor, html)
         self.assertIn(settings.PRO_TERMS_VERSION, html)
 
+    @override_settings(WORK_AUTO_CONFIRM_HOURS=71, NO_SHOW_SUSPEND_AT=9, ARRIVAL_SETTLE_HOURS=53)
+    def test_page_states_the_real_mission_rules(self):
+        html = self.client.get("/conditions-professionnels/").content.decode()
+        for text in ("71 heures", "9 absences", "53 heures", "71 hours", "9 absences reported", "71 ساعة"):
+            self.assertIn(text, html)
+
     def test_client_never_needs_pro_terms(self):
         api = APIClient()
         api.force_authenticate(make_user(phone="+213661000050"))

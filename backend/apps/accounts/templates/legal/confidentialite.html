@@ -48,6 +48,9 @@ Déclaration auprès de l'ANPDP : {{ anpdp_ref }}</p>
 <tr><td>Description, photos des demandes, messages, devis, missions, avis</td><td>Fournir le service de mise en relation</td></tr>
 <tr><td>Artisans : photo, présentation, métiers, zone, réalisations, statut de vérification</td><td>Présenter l'artisan aux clients et instaurer la confiance</td></tr>
 <tr><td>Artisans : points, paiements, captures BaridiMob, références de paiement</td><td>Facturer l'utilisation du service</td></tr>
+<tr><td>Artisans : position GPS lue une seule fois, quand ils appuient sur « Je suis arrivé » ou signalent l'absence du client. La position n'est pas conservée ; pour une arrivée, nous gardons l'heure et la distance jusqu'à l'adresse</td><td>Vérifier que l'artisan est bien chez le client. Aucun suivi des déplacements</td></tr>
+<tr><td>Réponses après le rendez-vous : artisan venu ou non, travail effectué ou non, client absent</td><td>Terminer la mission, traiter les litiges et suspendre les artisans souvent absents</td></tr>
+<tr><td>Empreinte du téléphone (code calculé à partir de l'identifiant de notification, qui ne permet pas de le retrouver) et signalements de comportements suspects</td><td>Lutter contre les faux avis et la fraude</td></tr>
 <tr><td>Jours où vous utilisez l'application (sans heure ni position), gardés 13 mois</td><td>Statistiques de fréquentation du service</td></tr>
 </table>
 <p>Paiement par carte : votre numéro de carte est saisi sur la page sécurisée de la SATIM (via notre
@@ -75,6 +78,8 @@ paiement en ligne (Slick-Pay / SATIM), hébergement.</li>
 <ul>
 <li>Compte : tant qu'il est actif, puis suppression ou anonymisation à votre demande ou après {{ retention_years }} ans d'inactivité.</li>
 <li>Codes SMS : quelques minutes (usage unique), puis effacés.</li>
+<li>Empreinte du téléphone : effacée à la suppression du compte.</li>
+<li>Missions, réponses après le rendez-vous et signalements : gardés après la suppression du compte, sans votre nom ni votre numéro.</li>
 <li>Paiements et factures : la durée imposée par la réglementation comptable et fiscale.</li>
 </ul>
 
@@ -82,6 +87,9 @@ paiement en ligne (Slick-Pay / SATIM), hébergement.</li>
 <p>Conformément à la loi, vous pouvez demander l'<strong>accès</strong> à vos données, leur <strong>rectification</strong>,
 leur <strong>effacement</strong>, et vous <strong>opposer</strong> à leur traitement. Écrivez à
 <strong>{{ contact_email }}</strong> ou utilisez le profil de l'application. Vous pouvez aussi saisir l'<strong>ANPDP</strong>.</p>
+<p>Certaines mesures sont automatiques (suspension provisoire d'un artisan après plusieurs absences signalées, avis
+mis en attente, points non rendus). Vous pouvez donner vos explications et demander qu'une personne de l'équipe
+BRICOOL réexamine la décision.</p>
 
 <h2>8. Sécurité</h2>
 <p>Connexion par code SMS à usage unique, échanges chiffrés (HTTPS) en production, accès limité aux
@@ -120,6 +128,9 @@ nous ne vous le demanderons jamais.</p>
 <li>العنوان، البلدية، الموقع الجغرافي (بإذنك): لإرسال الطلب إلى أقرب الحرفيين.</li>
 <li>وصف الطلبات وصورها، الرسائل، العروض، المهام، الآراء: لتقديم خدمة الربط.</li>
 <li>للحرفيين: الصورة، النبذة، الحرف، المنطقة، الأعمال المنجزة، حالة التحقق، النقاط والمدفوعات.</li>
+<li>للحرفيين: موقع GPS يُقرأ مرة واحدة فقط عند الضغط على « لقد وصلت » أو عند الإبلاغ عن غياب الزبون، للتحقق من الوجود عند الزبون. لا يُحفظ الموقع؛ وعند الوصول نحتفظ بالساعة والمسافة إلى العنوان. لا يوجد أي تتبع للتنقلات.</li>
+<li>الإجابات بعد الموعد (هل جاء الحرفي، هل أُنجز العمل، غياب الزبون): لإنهاء المهمة ومعالجة النزاعات وتعليق الحرفيين كثيري الغياب.</li>
+<li>بصمة الهاتف (رمز محسوب من معرّف الإشعارات ولا يسمح باسترجاعه) والتبليغات عن السلوك المشبوه: لمكافحة التقييمات المزيفة والاحتيال.</li>
 <li>أيام استعمالك للتطبيق (دون ساعة أو موقع)، تُحفظ 13 شهراً: لإحصاءات الاستعمال.</li>
 </ul>
 <p>الدفع بالبطاقة: يُدخَل رقم بطاقتك في الصفحة الآمنة لـ SATIM. <strong>لا يرى BRICOOL رقم بطاقتك ولا يحتفظ به أبداً.</strong></p>
@@ -139,11 +150,14 @@ nous ne vous le demanderons jamais.</p>
 <p>{{ transfer_text_ar }}</p>
 
 <h2>6. مدة الاحتفاظ</h2>
-<p>طالما الحساب نشط، ثم الحذف أو إخفاء الهوية بطلب منك أو بعد {{ retention_years }} سنوات من عدم النشاط. رموز SMS تُحذف بعد دقائق.</p>
+<p>طالما الحساب نشط، ثم الحذف أو إخفاء الهوية بطلب منك أو بعد {{ retention_years }} سنوات من عدم النشاط. رموز SMS تُحذف بعد دقائق.
+تُحذف بصمة الهاتف عند حذف الحساب. وتبقى المهام والإجابات بعد الموعد والتبليغات محفوظة بعد حذف الحساب، دون اسمك ولا رقمك.</p>
 
 <h2>7. حقوقك</h2>
 <p>يمكنك طلب <strong>الاطلاع</strong> على معطياتك و<strong>تصحيحها</strong> و<strong>حذفها</strong> و<strong>الاعتراض</strong> على
 معالجتها: راسلنا على <strong>{{ contact_email }}</strong>. كما يمكنك اللجوء إلى السلطة الوطنية لحماية المعطيات ذات الطابع الشخصي.</p>
+<p>بعض الإجراءات آلية (التعليق المؤقت لحرفي بعد عدة غيابات مُبلَّغ عنها، تعليق تقييم، عدم إعادة النقاط). يمكنك تقديم
+توضيحاتك وطلب أن يعيد شخص من فريق BRICOOL دراسة القرار.</p>
 
 <h2>8. أمن المعلومات</h2>
 <p>الدخول برمز SMS يُستعمل مرة واحدة، وتبادل البيانات مشفّر (HTTPS) في التشغيل الفعلي، والوصول إلى المعطيات مقتصر على
@@ -184,6 +198,9 @@ Declaration to the ANPDP: {{ anpdp_ref }}</p>
 <tr><td>Description and photos of requests, messages, quotes, jobs, reviews</td><td>To provide the matching service</td></tr>
 <tr><td>Professionals: photo, introduction, trades, area, portfolio, verification status</td><td>To present the professional to clients and build trust</td></tr>
 <tr><td>Professionals: points, payments, BaridiMob screenshots, payment references</td><td>To invoice the use of the service</td></tr>
+<tr><td>Professionals: GPS position read only once, when they tap “I have arrived” or report that the client is absent. The position is not kept; for an arrival, we keep the time and the distance to the address</td><td>To check that the professional is at the client's place. No tracking of movements</td></tr>
+<tr><td>Answers after the appointment: whether the professional came, whether the work was done, client absent</td><td>To close the job, handle disputes and suspend professionals who are often absent</td></tr>
+<tr><td>Phone fingerprint (a code computed from the notification identifier, which cannot be recovered from it) and reports of suspicious behaviour</td><td>To fight fake reviews and fraud</td></tr>
 <tr><td>Days on which you use the app (no time or location), kept for 13 months</td><td>Usage statistics of the service</td></tr>
 </table>
 <p>Card payment: your card number is entered on the secure SATIM page (through our payment provider).
@@ -211,6 +228,8 @@ show the client's first name and initial.</li>
 <ul>
 <li>Account: as long as it is active, then deleted or anonymised at your request or after {{ retention_years }} years of inactivity.</li>
 <li>SMS codes: a few minutes (single use), then erased.</li>
+<li>Phone fingerprint: erased when the account is deleted.</li>
+<li>Jobs, answers after the appointment and reports: kept after the account is deleted, without your name or number.</li>
 <li>Payments and invoices: the period required by accounting and tax regulations.</li>
 </ul>
 
@@ -219,6 +238,9 @@ show the client's first name and initial.</li>
 its <strong>erasure</strong>, and <strong>object</strong> to its processing. Write to
 <strong>{{ contact_email }}</strong> or use your profile in the app (“My data”, “Delete my account”). You can also
 contact the <strong>ANPDP</strong>.</p>
+<p>Some measures are automatic (provisional suspension of a professional after several reported absences, review put
+on hold, points not returned). You can give your explanation and ask for a person from the BRICOOL team to review
+the decision.</p>
 
 <h2>8. Security</h2>
 <p>Login with a single-use SMS code, encrypted exchanges (HTTPS) in production, access limited to authorised

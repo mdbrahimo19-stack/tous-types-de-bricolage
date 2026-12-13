@@ -501,6 +501,11 @@ def pro_terms(request):
         "contact_price": settings.POINTS_PER_CONTACT * settings.POINT_VALUE_DA,
         "block_points": settings.POINTS_BLOCK_AT,
         "block_price": settings.POINTS_BLOCK_AT * settings.POINT_VALUE_DA,
+        "settle_hours": settings.ARRIVAL_SETTLE_HOURS,
+        "refunds_per_month": settings.REFUNDS_PER_MONTH,
+        "auto_confirm_hours": settings.WORK_AUTO_CONFIRM_HOURS,
+        "contest_hours": settings.CONTEST_ABSENCE_HOURS,
+        "no_show_max": settings.NO_SHOW_SUSPEND_AT,
     })
 
 

@@ -58,22 +58,39 @@ utilisez pas à d'autres fins et vous ne les transmettez à personne (loi n° 18
 <li>Chaque fois qu'un client accepte votre devis, {{ points_per_contact }} points sont décomptés (1 point = {{ point_value }} DA, soit {{ contact_price }} DA par client).</li>
 <li>Quand vous devez {{ block_points }} points ({{ block_price }} DA), vous ne pouvez plus envoyer de devis jusqu'au paiement (BaridiMob ou carte).</li>
 <li>Envoyer un devis est gratuit. Contourner ce système (par exemple en demandant au client d'annuler dans l'application pour traiter en dehors) est interdit.</li>
+<li>Ces points sont d'abord <strong>réservés</strong>. Ils deviennent définitifs quand vous confirmez votre arrivée chez le client, ou {{ settle_hours }} heures après le rendez-vous si vous ne l'avez pas confirmée.</li>
+<li>Les points réservés vous sont rendus si le client annule ou s'il est absent. Limites : {{ refunds_per_month }} fois par période de 30 jours, et une seule fois avec le même client.</li>
+<li>Les points ne sont pas rendus si vous annulez vous-même, ou si le client signale que vous n'êtes pas venu ou que le travail n'est pas effectué.</li>
 </ul>
 
-<h2>5. Les avis</h2>
-<p>Les clients peuvent noter votre travail. Vous ne publiez pas de faux avis, vous n'en achetez pas et vous ne
-faites pas pression sur un client pour qu'il change sa note.</p>
+<h2>5. Rendez-vous, arrivée et fin du travail</h2>
+<ul>
+<li>Arrivé chez le client, vous appuyez sur « Je suis arrivé ». Votre téléphone donne alors sa position <strong>une seule fois</strong>, pour vérifier que vous êtes sur place. BRICOOL ne suit pas vos déplacements.</li>
+<li>Il est interdit d'utiliser une fausse position GPS.</li>
+<li>Si le client n'est pas là, vous signalez son absence dans l'application, sur place. Le client a {{ contest_hours }} heures pour contester ; dans ce cas, les points rendus sont repris et BRICOOL vérifie.</li>
+<li>Après le rendez-vous, le client indique si le travail est effectué, non effectué, ou si vous n'êtes pas venu. <strong>Sans réponse de sa part {{ auto_confirm_hours }} heures après la question, le travail est considéré comme effectué dans l'application.</strong></li>
+<li>Si vous n'avez pas confirmé votre arrivée et que le client ne répond pas, la mission n'est pas comptée dans les missions réussies de votre profil.</li>
+<li>Si le client répond « non effectué », la mission est annulée et BRICOOL vérifie. Vous pouvez donner vos explications à l'adresse indiquée plus bas.</li>
+</ul>
 
-<h2>6. Suspension</h2>
+<h2>6. Les avis</h2>
+<p>Les clients peuvent noter votre travail. Vous ne publiez pas de faux avis, vous n'en achetez pas et vous ne
+faites pas pression sur un client pour qu'il change sa note. Un avis qui semble faux (par exemple écrit depuis
+votre propre téléphone) est mis en attente jusqu'à sa vérification par BRICOOL.</p>
+
+<h2>7. Suspension</h2>
 <p>En cas de manquement à ces conditions, de fausses informations ou de plaintes sérieuses, BRICOOL peut
 suspendre ou fermer votre compte, après vous avoir demandé vos explications sauf urgence (danger ou fraude).
 Les points dus restent à payer.</p>
+<p>Après <strong>{{ no_show_max }} absences signalées par des clients</strong>, votre compte est suspendu automatiquement : vous ne
+recevez plus de demandes. Cette suspension est provisoire. Vous pouvez donner vos explications, et c'est une
+personne de l'équipe BRICOOL qui examine votre situation et décide.</p>
 
-<h2>7. Responsabilité</h2>
+<h2>8. Responsabilité</h2>
 <p>Le contrat de travaux est conclu directement entre vous et le client. BRICOOL n'est pas partie à ce contrat ;
 il aide en cas de litige mais ne remplace pas vos obligations légales (assurance, garanties, déclarations).</p>
 
-<h2>8. Modifications et contact</h2>
+<h2>9. Modifications et contact</h2>
 <p>Si ces conditions changent, l'application vous demandera de lire et d'accepter la nouvelle version.
 Questions : <strong>{{ contact_email }}</strong> · {{ legal_name }}</p>
 </section>
@@ -113,20 +130,36 @@ Questions : <strong>{{ contact_email }}</strong> · {{ legal_name }}</p>
 <li>في كل مرة يقبل فيها زبون عرضك، تُحتسب {{ points_per_contact }} نقطة (النقطة = {{ point_value }} دج، أي {{ contact_price }} دج لكل زبون).</li>
 <li>عندما تبلغ النقاط المستحقة {{ block_points }} نقطة ({{ block_price }} دج)، لا يمكنك إرسال عروض جديدة حتى الدفع (بريدي موب أو البطاقة).</li>
 <li>إرسال عرض السعر مجاني. يُمنع التحايل على هذا النظام (مثلًا بطلب إلغاء الطلب في التطبيق من الزبون للتعامل خارجه).</li>
+<li>تكون هذه النقاط <strong>محجوزة</strong> أولًا. وتصبح نهائية عندما تؤكد وصولك إلى الزبون، أو بعد {{ settle_hours }} ساعة من الموعد إذا لم تؤكد وصولك.</li>
+<li>تُعاد إليك النقاط المحجوزة إذا ألغى الزبون أو كان غائبًا. الحد الأقصى لعدد مرات الإعادة هو {{ refunds_per_month }} خلال 30 يومًا، ومرة واحدة فقط مع الزبون نفسه.</li>
+<li>لا تُعاد النقاط إذا ألغيت أنت، أو إذا أبلغ الزبون أنك لم تأتِ أو أن العمل لم يُنجز.</li>
 </ul>
 
-<h2>5. التقييمات</h2>
-<p>يمكن للزبائن تقييم عملك. لا تنشر تقييمات مزيفة، ولا تشتريها، ولا تضغط على زبون لتغيير تقييمه.</p>
+<h2>5. الموعد والوصول ونهاية العمل</h2>
+<ul>
+<li>عند وصولك إلى الزبون، تضغط على « لقد وصلت ». يعطي هاتفك موقعه عندئذ <strong>مرة واحدة فقط</strong> للتحقق من وجودك في المكان. لا يتتبع BRICOOL تنقلاتك.</li>
+<li>يُمنع استعمال موقع GPS مزيف.</li>
+<li>إذا لم يكن الزبون موجودًا، تبلغ عن غيابه في التطبيق وأنت في المكان. للزبون {{ contest_hours }} ساعة للاعتراض؛ وفي هذه الحالة تُسترجع النقاط المعادة وتتحقق BRICOOL من الأمر.</li>
+<li>بعد الموعد، يبيّن الزبون هل أُنجز العمل أو لم يُنجز أو أنك لم تأتِ. <strong>إذا لم يرد خلال {{ auto_confirm_hours }} ساعة من السؤال، يُعتبر العمل منجزًا في التطبيق.</strong></li>
+<li>إذا لم تؤكد وصولك ولم يرد الزبون، لا تُحسب المهمة ضمن المهام الناجحة في ملفك.</li>
+<li>إذا أجاب الزبون بأن العمل لم يُنجز، تُلغى المهمة وتتحقق BRICOOL من الأمر. يمكنك تقديم توضيحاتك على العنوان المذكور أدناه.</li>
+</ul>
 
-<h2>6. التعليق</h2>
+<h2>6. التقييمات</h2>
+<p>يمكن للزبائن تقييم عملك. لا تنشر تقييمات مزيفة، ولا تشتريها، ولا تضغط على زبون لتغيير تقييمه.
+كل تقييم يبدو مزيفًا (مثلًا كُتب من هاتفك أنت) يبقى معلقًا إلى أن تتحقق منه BRICOOL.</p>
+
+<h2>7. التعليق</h2>
 <p>عند مخالفة هذه الشروط أو تقديم معلومات خاطئة أو وجود شكاوى جدية، يمكن لـ BRICOOL تعليق حسابك أو غلقه، بعد
 طلب توضيحاتك إلا في حالة الاستعجال (خطر أو احتيال). وتبقى النقاط المستحقة واجبة الدفع.</p>
+<p>بعد <strong>{{ no_show_max }} غيابات يُبلغ عنها الزبائن</strong>، يُعلَّق حسابك تلقائيًا ولا تصلك طلبات جديدة. هذا التعليق مؤقت:
+يمكنك تقديم توضيحاتك، ويدرس شخص من فريق BRICOOL وضعيتك ويتخذ القرار.</p>
 
-<h2>7. المسؤولية</h2>
+<h2>8. المسؤولية</h2>
 <p>عقد الأشغال يُبرم مباشرة بينك وبين الزبون. BRICOOL ليس طرفًا فيه؛ يساعد عند النزاع لكنه لا يحلّ محلّ
 التزاماتك القانونية (التأمين، الضمانات، التصريحات).</p>
 
-<h2>8. التعديلات والاتصال</h2>
+<h2>9. التعديلات والاتصال</h2>
 <p>إذا تغيّرت هذه الشروط، سيطلب منك التطبيق قراءة النسخة الجديدة وقبولها.
 للأسئلة: <strong>{{ contact_email }}</strong> · {{ legal_name }}</p>
 </section>
@@ -167,20 +200,37 @@ anything else and you do not pass them on (law no. 18-07).</p>
 <li>Each time a client accepts your quote, {{ points_per_contact }} points are counted (1 point = {{ point_value }} DA, i.e. {{ contact_price }} DA per client).</li>
 <li>When you owe {{ block_points }} points ({{ block_price }} DA), you cannot send quotes until you pay (BaridiMob or card).</li>
 <li>Sending a quote is free. Getting around this system (for example asking the client to cancel in the app and deal outside it) is forbidden.</li>
+<li>These points are first <strong>reserved</strong>. They become final when you confirm your arrival at the client's place, or {{ settle_hours }} hours after the appointment if you have not confirmed it.</li>
+<li>Reserved points are returned to you if the client cancels or is absent. Limits: {{ refunds_per_month }} times per 30-day period, and only once with the same client.</li>
+<li>Points are not returned if you cancel yourself, or if the client reports that you did not come or that the work was not done.</li>
 </ul>
 
-<h2>5. Reviews</h2>
-<p>Clients can rate your work. You do not post fake reviews, buy reviews or pressure a client to change a rating.</p>
+<h2>5. Appointment, arrival and end of the work</h2>
+<ul>
+<li>When you reach the client, you tap “I have arrived”. Your phone then gives its position <strong>only once</strong>, to check that you are on site. BRICOOL does not track your movements.</li>
+<li>Using a fake GPS position is forbidden.</li>
+<li>If the client is not there, you report the absence in the app while on site. The client has {{ contest_hours }} hours to dispute it; in that case the returned points are taken back and BRICOOL checks.</li>
+<li>After the appointment, the client says whether the work was done, not done, or whether you did not come. <strong>Without an answer {{ auto_confirm_hours }} hours after the question, the work is considered done in the app.</strong></li>
+<li>If you did not confirm your arrival and the client does not answer, the job is not counted among the successful jobs on your profile.</li>
+<li>If the client answers “not done”, the job is cancelled and BRICOOL checks. You can give your explanation at the address below.</li>
+</ul>
 
-<h2>6. Suspension</h2>
+<h2>6. Reviews</h2>
+<p>Clients can rate your work. You do not post fake reviews, buy reviews or pressure a client to change a rating.
+A review that looks fake (for example written from your own phone) is put on hold until BRICOOL has checked it.</p>
+
+<h2>7. Suspension</h2>
 <p>If you break these terms, give false information or receive serious complaints, BRICOOL may suspend or close
 your account, after asking for your explanation except in urgent cases (danger or fraud). Points owed remain due.</p>
+<p>After <strong>{{ no_show_max }} absences reported by clients</strong>, your account is suspended automatically and you no longer
+receive requests. This suspension is provisional. You can give your explanation, and a person from the BRICOOL
+team reviews your situation and decides.</p>
 
-<h2>7. Liability</h2>
+<h2>8. Liability</h2>
 <p>The work contract is made directly between you and the client. BRICOOL is not a party to it; it helps in
 disputes but does not replace your legal obligations (insurance, warranties, declarations).</p>
 
-<h2>8. Changes and contact</h2>
+<h2>9. Changes and contact</h2>
 <p>If these terms change, the app will ask you to read and accept the new version.
 Questions: <strong>{{ contact_email }}</strong> · {{ legal_name }}</p>
 </section>
