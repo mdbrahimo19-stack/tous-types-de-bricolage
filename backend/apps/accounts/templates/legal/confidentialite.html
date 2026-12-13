@@ -47,6 +47,9 @@ Déclaration auprès de l'ANPDP : {{ anpdp_ref }}</p>
 <tr><td>Adresse, commune, position GPS (si vous l'autorisez)</td><td>Envoyer une demande aux artisans les plus proches</td></tr>
 <tr><td>Description, photos des demandes, messages, devis, missions, avis</td><td>Fournir le service de mise en relation</td></tr>
 <tr><td>Artisans : photo, présentation, métiers, zone, réalisations, statut de vérification</td><td>Présenter l'artisan aux clients et instaurer la confiance</td></tr>
+<tr><td>Artisans : photos de la pièce d'identité, du registre de commerce ou de la carte d'artisan, et des diplômes, si vous les envoyez</td><td>Vérifier que l'artisan est bien la personne qu'il dit être. Seule l'équipe BRICOOL peut ouvrir ces images</td></tr>
+<tr><td>Messages envoyés par « Nous contacter » et nos réponses</td><td>Répondre à vos questions</td></tr>
+<tr><td>Clients : liste de vos artisans favoris (l'artisan n'en est pas informé)</td><td>Retrouver facilement un artisan</td></tr>
 <tr><td>Artisans : points, paiements, captures BaridiMob, références de paiement</td><td>Facturer l'utilisation du service</td></tr>
 <tr><td>Artisans : position GPS lue une seule fois, quand ils appuient sur « Je suis arrivé » ou signalent l'absence du client. La position n'est pas conservée ; pour une arrivée, nous gardons l'heure et la distance jusqu'à l'adresse</td><td>Vérifier que l'artisan est bien chez le client. Aucun suivi des déplacements</td></tr>
 <tr><td>Réponses après le rendez-vous : artisan venu ou non, travail effectué ou non, client absent</td><td>Terminer la mission, traiter les litiges et suspendre les artisans souvent absents</td></tr>
@@ -83,6 +86,8 @@ et demandes. Quand vous vous déconnectez, cet identifiant est effacé de notre 
 <ul>
 <li>Compte : tant qu'il est actif, puis suppression ou anonymisation à votre demande ou après {{ retention_years }} ans d'inactivité.</li>
 <li>Codes SMS : quelques minutes (usage unique), puis effacés.</li>
+<li>Images des pièces d'un artisan : effacées {{ document_days }} jours après notre décision, ou dès la suppression du compte. Nous gardons seulement le type de pièce, le résultat et la date.</li>
+<li>Messages « Nous contacter » : un an. Artisans favoris : jusqu'à ce que vous les retiriez.</li>
 <li>Empreinte du téléphone : effacée à la suppression du compte.</li>
 <li>Missions, réponses après le rendez-vous et signalements : gardés après la suppression du compte, sans votre nom ni votre numéro.</li>
 <li>Paiements et factures : la durée imposée par la réglementation comptable et fiscale.</li>
@@ -133,6 +138,9 @@ nous ne vous le demanderons jamais.</p>
 <li>العنوان، البلدية، الموقع الجغرافي (بإذنك): لإرسال الطلب إلى أقرب الحرفيين.</li>
 <li>وصف الطلبات وصورها، الرسائل، العروض، المهام، الآراء: لتقديم خدمة الربط.</li>
 <li>للحرفيين: الصورة، النبذة، الحرف، المنطقة، الأعمال المنجزة، حالة التحقق، النقاط والمدفوعات.</li>
+<li>للحرفيين: صور بطاقة الهوية والسجل التجاري أو بطاقة الحرفي والشهادات، إذا أرسلتها: للتحقق من هوية الحرفي. فريق BRICOOL وحده يستطيع فتح هذه الصور.</li>
+<li>الرسائل المرسلة عبر « اتصل بنا » وردودنا: للإجابة عن أسئلتك.</li>
+<li>للزبائن: قائمة الحرفيين المفضلين (لا يُبلَّغ الحرفي بذلك): للعثور على حرفي بسهولة.</li>
 <li>للحرفيين: موقع GPS يُقرأ مرة واحدة فقط عند الضغط على « لقد وصلت » أو عند الإبلاغ عن غياب الزبون، للتحقق من الوجود عند الزبون. لا يُحفظ الموقع؛ وعند الوصول نحتفظ بالساعة والمسافة إلى العنوان. لا يوجد أي تتبع للتنقلات.</li>
 <li>الإجابات بعد الموعد (هل جاء الحرفي، هل أُنجز العمل، غياب الزبون): لإنهاء المهمة ومعالجة النزاعات وتعليق الحرفيين كثيري الغياب.</li>
 <li>بصمة الهاتف (رمز محسوب من معرّف الإشعارات ولا يسمح باسترجاعه) والتبليغات عن السلوك المشبوه: لمكافحة التقييمات المزيفة والاحتيال.</li>
@@ -159,7 +167,8 @@ nous ne vous le demanderons jamais.</p>
 
 <h2>6. مدة الاحتفاظ</h2>
 <p>طالما الحساب نشط، ثم الحذف أو إخفاء الهوية بطلب منك أو بعد {{ retention_years }} سنوات من عدم النشاط. رموز SMS تُحذف بعد دقائق.
-تُحذف بصمة الهاتف عند حذف الحساب. وتبقى المهام والإجابات بعد الموعد والتبليغات محفوظة بعد حذف الحساب، دون اسمك ولا رقمك.</p>
+تُحذف صور وثائق الحرفي بعد {{ document_days }} يوماً من قرارنا أو فور حذف الحساب، ولا نحتفظ إلا بنوع الوثيقة والنتيجة والتاريخ.
+تُحفظ رسائل « اتصل بنا » سنة واحدة، والحرفيون المفضلون إلى أن تزيلهم. تُحذف بصمة الهاتف عند حذف الحساب. وتبقى المهام والإجابات بعد الموعد والتبليغات محفوظة بعد حذف الحساب، دون اسمك ولا رقمك.</p>
 
 <h2>7. حقوقك</h2>
 <p>يمكنك طلب <strong>الاطلاع</strong> على معطياتك و<strong>تصحيحها</strong> و<strong>حذفها</strong> و<strong>الاعتراض</strong> على
@@ -205,6 +214,9 @@ Declaration to the ANPDP: {{ anpdp_ref }}</p>
 <tr><td>Address, municipality, GPS location (if you allow it)</td><td>To send a request to the nearest professionals</td></tr>
 <tr><td>Description and photos of requests, messages, quotes, jobs, reviews</td><td>To provide the matching service</td></tr>
 <tr><td>Professionals: photo, introduction, trades, area, portfolio, verification status</td><td>To present the professional to clients and build trust</td></tr>
+<tr><td>Professionals: photos of the identity document, trade register or craftsman card, and diplomas, if you send them</td><td>To check that the professional is who they say they are. Only the BRICOOL team can open these images</td></tr>
+<tr><td>Messages sent through “Contact us” and our replies</td><td>To answer your questions</td></tr>
+<tr><td>Clients: list of your favourite professionals (the professional is not told)</td><td>To find a professional again easily</td></tr>
 <tr><td>Professionals: points, payments, BaridiMob screenshots, payment references</td><td>To invoice the use of the service</td></tr>
 <tr><td>Professionals: GPS position read only once, when they tap “I have arrived” or report that the client is absent. The position is not kept; for an arrival, we keep the time and the distance to the address</td><td>To check that the professional is at the client's place. No tracking of movements</td></tr>
 <tr><td>Answers after the appointment: whether the professional came, whether the work was done, client absent</td><td>To close the job, handle disputes and suspend professionals who are often absent</td></tr>
@@ -240,6 +252,8 @@ of your messages and requests. When you log out, this identifier is erased from 
 <ul>
 <li>Account: as long as it is active, then deleted or anonymised at your request or after {{ retention_years }} years of inactivity.</li>
 <li>SMS codes: a few minutes (single use), then erased.</li>
+<li>Images of a professional's documents: erased {{ document_days }} days after our decision, or as soon as the account is deleted. We only keep the type of document, the result and the date.</li>
+<li>“Contact us” messages: one year. Favourite professionals: until you remove them.</li>
 <li>Phone fingerprint: erased when the account is deleted.</li>
 <li>Jobs, answers after the appointment and reports: kept after the account is deleted, without your name or number.</li>
 <li>Payments and invoices: the period required by accounting and tax regulations.</li>

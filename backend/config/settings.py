@@ -114,6 +114,9 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Pièces d'identité et diplômes des artisans : jamais servis par /media/, ouverts depuis l'admin seulement
+PRIVATE_MEDIA_ROOT = os.environ.get("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private"))
+DOCUMENT_RETENTION_DAYS = int(os.environ.get("DOCUMENT_RETENTION_DAYS", 30))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Téléphone ----------------------------------------------------------
@@ -134,7 +137,8 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.ScopedRateThrottle",),
-    "DEFAULT_THROTTLE_RATES": {"otp": "5/hour", "auth": "20/hour", "requests": "60/hour", "ai": "30/hour"},
+    "DEFAULT_THROTTLE_RATES": {"otp": "5/hour", "auth": "20/hour", "requests": "60/hour", "ai": "30/hour",
+                               "contact": "10/hour"},
 }
 
 SIMPLE_JWT = {
@@ -236,7 +240,7 @@ PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 
 # --- Protection des données (loi 18-07 modifiée par la loi 25-11) ---------------
 # Changer la version oblige chaque utilisateur à relire et accepter la politique.
-PRIVACY_POLICY_VERSION = os.environ.get("PRIVACY_POLICY_VERSION", "2026-12-13-2")
+PRIVACY_POLICY_VERSION = os.environ.get("PRIVACY_POLICY_VERSION", "2026-12-13-3")
 # conditions d'utilisation pour les professionnels : changer la date oblige chaque pro à relire et accepter
 PRO_TERMS_VERSION = os.environ.get("PRO_TERMS_VERSION", "2026-12-13")
 # conditions d'utilisation pour les clients : obligatoires pour publier une demande

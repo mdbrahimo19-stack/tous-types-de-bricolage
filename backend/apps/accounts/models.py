@@ -1,9 +1,13 @@
+import os
+import uuid
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.utils import timezone
+from django.utils.deconstruct import deconstructible
 from django.utils.translation import gettext_lazy as _
 from phonenumber_field.modelfields import PhoneNumberField
 
@@ -194,6 +198,105 @@ class PortfolioPhoto(models.Model):
 
     def __str__(self):
         return self.caption or f"Réalisation #{self.pk}"
+
+
+@deconstructible
+class PrivateStorage(FileSystemStorage):
+    """Dossier privé (PRIVATE_MEDIA_ROOT), hors de MEDIA_ROOT : ces fichiers n'ont aucun lien public."""
+
+    @property
+    def base_location(self):
+        return settings.PRIVATE_MEDIA_ROOT
+
+    @property
+    def location(self):
+        return os.path.abspath(self.base_location)
+
+    def url(self, name):
+        raise ValueError("Fichier privé : pas de lien public.")
+
+
+def document_path(instance, filename):
+    # nom tiré au hasard : ni le nom de l'artisan ni celui du fichier d'origine
+    return f"documents/{uuid.uuid4().hex}.jpg"
+
+
+class ProviderDocument(models.Model):
+    """Pièce envoyée par un artisan pour la vérification (voir verification.py)."""
+
+    class Kind(models.TextChoices):
+        ID_FRONT = "id_front", _("Pièce d'identité (recto)")
+        ID_BACK = "id_back", _("Pièce d'identité (verso)")
+        TRADE = "trade", _("Registre de commerce ou carte d'artisan")
+        DIPLOMA = "diploma", _("Diplôme ou attestation")
+
+    class Status(models.TextChoices):
+        PENDING = "pending", _("À vérifier")
+        APPROVED = "approved", _("Acceptée")
+        REJECTED = "rejected", _("Refusée")
+
+    MAX_DIPLOMAS = 3
+
+    provider = models.ForeignKey(ProviderProfile, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField(_("type"), max_length=10, choices=Kind.choices)
+    file = models.FileField(_("image"), storage=PrivateStorage(),upload_to=document_path, blank=True)
+    status = models.CharField(_("décision"), max_length=10, choices=Status.choices, default=Status.PENDING)
+    reject_reason = models.CharField(_("raison du refus (vue par l'artisan)"), max_length=150, blank=True)
+    created_at = models.DateTimeField(_("envoyée le"), auto_now_add=True)
+    reviewed_at = models.DateTimeField(_("vérifiée le"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("pièce à vérifier")
+        verbose_name_plural = _("pièces à vérifier")
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.get_kind_display()} · {self.provider.user}"
+
+
+class ContactMessage(models.Model):
+    """Message envoyé à l'équipe depuis « Nous contacter » ; la réponse est lue dans l'application."""
+
+    class Topic(models.TextChoices):
+        ACCOUNT = "account", _("Mon compte")
+        MISSION = "mission", _("Une mission")
+        PAYMENT = "payment", _("Points et paiement")
+        BUG = "bug", _("Problème dans l'application")
+        OTHER = "other", _("Autre")
+
+    MAX_OPEN = 5
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="contact_messages")
+    topic = models.CharField(_("sujet"), max_length=10, choices=Topic.choices, default=Topic.OTHER)
+    body = models.TextField(_("message"), max_length=1000)
+    reply = models.TextField(_("réponse (vue par la personne)"), max_length=1000, blank=True)
+    replied_at = models.DateTimeField(_("répondu le"), null=True, blank=True)
+    created_at = models.DateTimeField(_("reçu le"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("message de contact")
+        verbose_name_plural = _("messages de contact")
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.get_topic_display()} · {self.user}"
+
+
+class FavoriteProvider(models.Model):
+    """Artisan gardé en favori par un client (l'artisan n'en est pas informé)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="favorites")
+    provider = models.ForeignKey(ProviderProfile, on_delete=models.CASCADE, related_name="favorited_by")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("artisan favori")
+        verbose_name_plural = _("artisans favoris")
+        ordering = ("-created_at",)
+        constraints = [models.UniqueConstraint(fields=["user", "provider"], name="uniq_artisan_favori")]
+
+    def __str__(self):
+        return f"{self.user} → {self.provider}"
 
 
 class SiteText(models.Model):

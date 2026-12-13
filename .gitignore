@@ -11,6 +11,8 @@ env/
 db.sqlite3
 db.sqlite3-journal
 /backend/media/
+# pièces d'identité des artisans : jamais dans Git (dépôt public)
+/backend/private/
 /backend/staticfiles/
 /backend/.env
 /deploy/.env

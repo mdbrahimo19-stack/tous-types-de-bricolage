@@ -1,19 +1,24 @@
 from django.conf import settings
 from django.shortcuts import render
 from rest_framework import generics, serializers, status
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from . import privacy
-from .models import User
+from . import privacy, verification
+from .models import ContactMessage, ProviderDocument, User
 from .otp import issue_otp, verify_otp
 from .site_en import CATEGORY_NAMES_EN, SITE_TEXT_EN, category_name
 from .sms import SMSError
 from .serializers import (
+    ContactMessageSerializer,
     OTPRequestSerializer,
     OTPVerifySerializer,
+    ProviderDocumentInSerializer,
+    ProviderDocumentSerializer,
     UserSerializer,
     apply_signup_commune,
     get_or_create_user_after_otp,
@@ -500,6 +505,7 @@ def privacy_policy(request):
         "dpo": settings.PRIVACY_DPO,
         "anpdp_ref": settings.ANPDP_DECLARATION_REF,
         "retention_years": settings.PRIVACY_RETENTION_YEARS,
+        "document_days": settings.DOCUMENT_RETENTION_DAYS,
         "transfer_text": transfer,
         "transfer_text_ar": transfer_ar,
         "transfer_text_en": transfer_en,
@@ -548,6 +554,94 @@ class PhotoInSerializer(serializers.Serializer):
         if f.size > MAX_PHOTO_BYTES:
             raise serializers.ValidationError("Photo trop lourde (5 Mo maximum).")
         return f
+
+
+def _require_provider_profile(user):
+    profile = getattr(user, "provider_profile", None)
+    if profile is None:
+        raise PermissionDenied("Réservé aux artisans.")
+    return profile
+
+
+class _PostThrottledView(generics.GenericAPIView):
+    """Limite de fréquence sur l'envoi seulement, pas sur la lecture."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get_throttles(self):
+        return super().get_throttles() if self.request.method == "POST" else []
+
+
+class ProviderDocumentsView(_PostThrottledView):
+    """Pièces de vérification de l'artisan connecté : GET (état de chaque pièce), POST (multipart « kind » + « file »).
+
+    L'image elle-même n'est jamais renvoyée : seule l'équipe peut l'ouvrir."""
+
+    parser_classes = [MultiPartParser, FormParser]
+    throttle_scope = "requests"
+
+    def get(self, request):
+        profile = _require_provider_profile(request.user)
+        return Response(ProviderDocumentSerializer(profile.documents.all(), many=True).data)
+
+    def post(self, request):
+        profile = _require_provider_profile(request.user)
+        s = ProviderDocumentInSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        kind = s.validated_data["kind"]
+        same = profile.documents.filter(kind=kind)
+        if kind == ProviderDocument.Kind.DIPLOMA:
+            if same.count() >= ProviderDocument.MAX_DIPLOMAS:
+                raise ValidationError(f"{ProviderDocument.MAX_DIPLOMAS} diplômes maximum : supprimez-en un d'abord.")
+        elif same.filter(status=ProviderDocument.Status.APPROVED).exists():
+            raise ValidationError("Cette pièce est déjà acceptée.")
+        doc = verification.add_document(profile, kind, s.validated_data["file"])
+        return Response(ProviderDocumentSerializer(doc).data, status=status.HTTP_201_CREATED)
+
+
+class ProviderDocumentItemView(APIView):
+    """DELETE /api/auth/me/documents/<id>/ : retirer une pièce pas encore acceptée (et son fichier)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        profile = _require_provider_profile(request.user)
+        doc = profile.documents.filter(pk=pk).first()
+        if doc is None:
+            return Response({"detail": "Pièce introuvable."}, status=status.HTTP_404_NOT_FOUND)
+        if doc.status == ProviderDocument.Status.APPROVED:
+            raise ValidationError("Cette pièce est déjà acceptée.")
+        verification.delete_document(doc)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ContactView(_PostThrottledView):
+    """« Nous contacter » : GET (mes messages et les réponses), POST (topic + body)."""
+
+    throttle_scope = "contact"
+
+    def get(self, request):
+        return Response(ContactMessageSerializer(request.user.contact_messages.all()[:20], many=True).data)
+
+    def post(self, request):
+        user = request.user
+        s = ContactMessageSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        if user.contact_messages.filter(replied_at__isnull=True).count() >= ContactMessage.MAX_OPEN:
+            raise ValidationError("Vous avez déjà plusieurs messages en attente : nous vous répondons bientôt.")
+        msg = s.save(user=user)
+        verification.notify_team(
+            f"Message de {user.phone}",
+            [
+                f"De : {user.full_name or '—'} ({user.phone})",
+                f"Sujet : {msg.get_topic_display()}",
+                "",
+                msg.body,
+                "",
+                f"Répondre : /admin/accounts/contactmessage/{msg.pk}/change/",
+            ],
+        )
+        return Response(ContactMessageSerializer(msg).data, status=status.HTTP_201_CREATED)
 
 
 class MePhotoView(APIView):

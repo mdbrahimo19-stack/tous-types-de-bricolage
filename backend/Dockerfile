@@ -17,7 +17,7 @@ COPY . .
 RUN DJANGO_DEBUG=False DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput
 
 # Utilisateur sans privilèges
-RUN useradd --create-home --uid 1000 ttb && mkdir -p /app/media && chown -R ttb /app/media /app/staticfiles
+RUN useradd --create-home --uid 1000 ttb && mkdir -p /app/media /app/private && chown -R ttb /app/media /app/private /app/staticfiles
 USER ttb
 
 EXPOSE 8000

@@ -22,7 +22,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from apps.accounts.models import DeviceToken, PortfolioPhoto, ProviderProfile, User
+from apps.accounts.models import DeviceToken, FavoriteProvider, PortfolioPhoto, ProviderProfile, User
 from apps.ai import services as ai
 from apps.billing import services as billing
 from apps.catalog.models import ProviderCategory
@@ -901,6 +901,44 @@ class PublicProviderViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
         return self.get_paginated_response(data) if page is not None else Response(data)
 
 
+class FavoriteProvidersView(generics.GenericAPIView):
+    """Artisans favoris du client : GET (liste), POST {"provider": id} (ajouter)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        profiles = (
+            ProviderProfile.objects.filter(favorited_by__user=request.user, user__is_active=True)
+            .select_related("user", "base_wilaya")
+            .prefetch_related("categories__category", "portfolio")
+            .order_by("-favorited_by__created_at")
+        )
+        return Response(ProviderPublicProfileSerializer(profiles, many=True, context={"request": request}).data)
+
+    def post(self, request):
+        pk = request.data.get("provider")
+        profile = (
+            ProviderProfile.objects.filter(
+                pk=pk, user__is_active=True, verification_status=ProviderProfile.Verification.APPROVED,
+            ).exclude(user=request.user).first()
+            if str(pk).isdecimal() else None
+        )
+        if profile is None:
+            raise ValidationError("Artisan introuvable.")
+        FavoriteProvider.objects.get_or_create(user=request.user, provider=profile)
+        return Response({"is_favorite": True}, status=status.HTTP_201_CREATED)
+
+
+class FavoriteProviderItemView(generics.GenericAPIView):
+    """DELETE /api/favorites/<id de l'artisan>/ : retirer des favoris."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, pk):
+        FavoriteProvider.objects.filter(user=request.user, provider_id=pk).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 # ==========================================================================
 #  Messagerie
 # ==========================================================================
@@ -999,6 +1037,29 @@ class NotificationViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
     def get_queryset(self):
         return Notification.objects.filter(recipient=self.request.user)
+
+    def list(self, request, *args, **kwargs):
+        qs = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(qs)
+        items = list(page if page is not None else qs)
+        context = {**self.get_serializer_context(), "subjects": self._subjects(items)}
+        data = NotificationSerializer(items, many=True, context=context).data
+        return self.get_paginated_response(data) if page is not None else Response(data)
+
+    def _subjects(self, items):
+        """Titre de la demande concernée par chaque notification (deux requêtes au plus)."""
+        missions = {n.data.get("mission_id") for n in items} - {None}
+        requests = {n.data.get("request_id") for n in items} - {None}
+        by_mission = dict(
+            Mission.objects.filter(pk__in=missions).values_list("pk", "request__title")
+        ) if missions else {}
+        by_request = dict(
+            ServiceRequest.objects.filter(pk__in=requests).values_list("pk", "title")
+        ) if requests else {}
+        return {
+            n.pk: by_mission.get(n.data.get("mission_id")) or by_request.get(n.data.get("request_id")) or ""
+            for n in items
+        }
 
     @action(detail=False, methods=["get"])
     def unread_count(self, request):

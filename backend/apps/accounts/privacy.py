@@ -13,6 +13,8 @@ from django.db.models import Q
 from django.db.models.fields.files import FieldFile
 from django.utils import timezone
 
+from . import verification
+
 ACTIVE_MISSION_STATUSES = ("planned", "confirmed", "in_progress")
 OPEN_REQUEST_STATUSES = ("draft", "published", "quotes_received")
 DELETED_NAME = "Utilisateur supprimé"
@@ -98,6 +100,11 @@ def export_user_data(user, request=None):
         "avis_ecrits": _rows(Review.objects.filter(author=user)),
         "avis_recus": _rows(Review.objects.filter(target=user)),
         "notifications": _rows(Notification.objects.filter(recipient=user)[:200]),
+        "messages_a_bricool": _rows(user.contact_messages.all()),
+        "artisans_favoris": [
+            {"artisan": f.provider.business_name or f.provider.user.full_name, "ajoute_le": _value(f.created_at)}
+            for f in user.favorites.select_related("provider__user")
+        ],
         "jours_de_visite": [
             {"jour": _value(v.day), "application": v.app or "autre"}
             for v in _model("accounts.DailyVisit").objects.filter(user=user)[:400]
@@ -110,6 +117,8 @@ def export_user_data(user, request=None):
         data["profil_artisan"] = _rows([profile], request, exclude=("verification_notes",))[0]
         data["profil_artisan"]["communes"] = list(profile.service_communes.values_list("name_fr", flat=True))
         data["realisations"] = _rows(profile.portfolio.all(), request)
+        # l'image n'a pas de lien : elle est gardée dans un dossier privé, puis effacée après la décision
+        data["pieces_verification"] = _rows(profile.documents.all(), exclude=("file",))
         account = PointsAccount.objects.filter(provider=profile).first()
         if account:
             data["points"] = {"offerts_restants": account.free_points, "a_payer": account.points_due}
@@ -159,9 +168,14 @@ def anonymize_user(user):
     DeviceToken.objects.filter(user=user).delete()
     _model("marketplace.DeviceSighting").objects.filter(user=user).delete()
     PhoneOTP.objects.filter(phone=real_phone).delete()
+    user.contact_messages.all().delete()
+    user.favorites.all().delete()
 
     profile = getattr(user, "provider_profile", None)
     if profile is not None:
+        for doc in profile.documents.all():
+            verification.delete_document(doc)
+        profile.favorited_by.all().delete()
         for photo in profile.portfolio.all():
             photo.image.delete(save=False)
         profile.portfolio.all().delete()
@@ -208,6 +222,9 @@ def purge(now=None, dry_run=False):
     if not dry_run:
         otps.delete()
         notifications.delete()
+        # messages « Nous contacter » : un an ; images des pièces : DOCUMENT_RETENTION_DAYS après la décision
+        _model("accounts.ContactMessage").objects.filter(created_at__lt=now - timedelta(days=365)).delete()
+        verification.purge_documents(now)
         for user in to_anonymize:
             anonymize_user(user)
     return summary

@@ -33,6 +33,10 @@ _TITLES = {
     "account_blocked": {"fr": "Paiement à faire", "ar": "يوجد دفع مطلوب", "en": "Payment needed"},
     "account_suspended": {"fr": "Votre compte est en vérification", "ar": "حسابك قيد التحقق", "en": "Your account is under review"},
     "payment_approved": {"fr": "Paiement validé", "ar": "تم تأكيد الدفع", "en": "Payment approved"},
+    "account_approved": {"fr": "Votre compte est validé", "ar": "تم قبول حسابك", "en": "Your account is approved"},
+    "account_rejected": {"fr": "Votre compte n'est pas validé", "ar": "لم يتم قبول حسابك", "en": "Your account is not approved"},
+    "document_rejected": {"fr": "Pièce à renvoyer", "ar": "وثيقة يجب إعادة إرسالها", "en": "Document to send again"},
+    "contact_reply": {"fr": "Réponse de BRICOOL", "ar": "رد من BRICOOL", "en": "Reply from BRICOOL"},
     "payment_rejected": {"fr": "Paiement non validé", "ar": "لم يتم تأكيد الدفع", "en": "Payment not approved"},
 }
 

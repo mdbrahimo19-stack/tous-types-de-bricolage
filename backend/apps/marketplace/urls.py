@@ -4,6 +4,8 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     ConversationViewSet,
     DeviceRegisterView,
+    FavoriteProviderItemView,
+    FavoriteProvidersView,
     MessageFlagView,
     MissionViewSet,
     NotificationViewSet,
@@ -36,6 +38,8 @@ urlpatterns = [
     path("provider/portfolio/<int:pk>/", ProviderPortfolioItemView.as_view(), name="provider-portfolio-item"),
     path("messages/<int:pk>/flag/", MessageFlagView.as_view(), name="message-flag"),
     path("reviews/<int:pk>/reply/", ReviewReplyView.as_view(), name="review-reply"),
-    path("devices/", DeviceRegisterView.as_view(), name="device-register"),
+    path("favorites/", FavoriteProvidersView.as_view(), name="favorites"),
+    path("favorites/<int:pk>/", FavoriteProviderItemView.as_view(), name="favorite-item"),
+    path("devices/",DeviceRegisterView.as_view(), name="device-register"),
     *router.urls,
 ]

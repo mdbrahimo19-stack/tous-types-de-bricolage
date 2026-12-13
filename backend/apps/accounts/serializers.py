@@ -6,7 +6,7 @@ from rest_framework import serializers
 
 from apps.locations.models import Commune
 
-from .models import ClientProfile, ProviderProfile, User
+from .models import ClientProfile, ContactMessage, ProviderDocument, ProviderProfile, User
 
 PURPOSES = ["registration", "login", "password_reset"]
 
@@ -83,6 +83,49 @@ class UserSerializer(serializers.ModelSerializer):
         from django.conf import settings
 
         return obj.privacy_version != settings.PRIVACY_POLICY_VERSION
+
+    def validate_full_name(self, value):
+        value = " ".join(value.split())
+        user = self.instance
+        if user is None or value == user.full_name:
+            return value
+        if len(value) < 2:
+            raise serializers.ValidationError("Écrivez votre nom.")
+        profile = getattr(user, "provider_profile", None)
+        # l'équipe a vérifié ce nom : il ne change plus sans elle
+        if profile is not None and profile.is_verified:
+            raise serializers.ValidationError("Votre nom a été vérifié : contactez-nous pour le changer.")
+        return value
+
+
+class ProviderDocumentSerializer(serializers.ModelSerializer):
+    """État d'une pièce, sans lien vers l'image."""
+
+    class Meta:
+        model = ProviderDocument
+        fields = ("id", "kind", "status", "reject_reason", "created_at", "reviewed_at")
+        read_only_fields = fields
+
+
+class ProviderDocumentInSerializer(serializers.Serializer):
+    MAX_BYTES = 8 * 1024 * 1024
+
+    kind = serializers.ChoiceField(choices=ProviderDocument.Kind.choices)
+    file = serializers.ImageField()
+
+    def validate_file(self, f):
+        if f.size > self.MAX_BYTES:
+            raise serializers.ValidationError("Photo trop lourde (8 Mo maximum).")
+        return f
+
+
+class ContactMessageSerializer(serializers.ModelSerializer):
+    body = serializers.CharField(min_length=5, max_length=1000)
+
+    class Meta:
+        model = ContactMessage
+        fields = ("id", "topic", "body", "reply", "replied_at", "created_at")
+        read_only_fields = ("id", "reply", "replied_at", "created_at")
 
 
 @transaction.atomic

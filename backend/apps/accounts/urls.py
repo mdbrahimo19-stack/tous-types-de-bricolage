@@ -2,6 +2,7 @@ from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
+    ContactView,
     GuideVideoView,
     LogoutView,
     MeBecomeProviderView,
@@ -14,6 +15,8 @@ from .views import (
     MeView,
     OTPRequestView,
     OTPVerifyView,
+    ProviderDocumentItemView,
+    ProviderDocumentsView,
 )
 
 app_name = "accounts"
@@ -25,6 +28,9 @@ urlpatterns = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("me/", MeView.as_view(), name="me"),
     path("me/photo/", MePhotoView.as_view(), name="me-photo"),
+    path("me/documents/", ProviderDocumentsView.as_view(), name="me-documents"),
+    path("me/documents/<int:pk>/", ProviderDocumentItemView.as_view(), name="me-document"),
+    path("contact/", ContactView.as_view(), name="contact"),
     path("me/privacy/", MePrivacyView.as_view(), name="me-privacy"),
     path("me/pro-terms/", MeProTermsView.as_view(), name="me-pro-terms"),
     path("me/client-terms/", MeClientTermsView.as_view(), name="me-client-terms"),

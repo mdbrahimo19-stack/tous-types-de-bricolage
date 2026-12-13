@@ -1,10 +1,18 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404
+from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
+from apps.marketplace.models import AuditLog
+
+from . import verification
 from .models import (
-    ClientProfile, DailyVisit, DeviceToken, GuideVideo, PhoneOTP, PortfolioPhoto, ProviderProfile, SiteText, User,
+    ClientProfile, ContactMessage, DailyVisit, DeviceToken, GuideVideo, PhoneOTP, PortfolioPhoto, ProviderDocument,
+    ProviderProfile, SiteText, User,
 )
 
 
@@ -56,9 +64,115 @@ class PortfolioPhotoInline(admin.TabularInline):
         return format_html('<img src="{}" style="height:80px;border-radius:8px">', obj.image.url)
 
 
+def _document_link(obj):
+    if not obj.pk or not obj.file:
+        return "Image effacée" if obj.pk else "—"
+    url = reverse("admin:accounts_providerdocument_open", args=[obj.pk])
+    return format_html('<a href="{}" target="_blank" rel="noopener">🔒 Ouvrir l\'image</a>', url)
+
+
+class ProviderDocumentInline(admin.TabularInline):
+    """Pièces envoyées par l'artisan : ouvrir l'image, choisir la décision, écrire la raison si refus."""
+
+    model = ProviderDocument
+    extra = 0
+    can_delete = False
+    fields = ("kind", "image", "status", "reject_reason", "created_at", "reviewed_at")
+    readonly_fields = ("kind", "image", "created_at", "reviewed_at")
+
+    @admin.display(description="Image")
+    def image(self, obj):
+        return _document_link(obj)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ProviderDocument)
+class ProviderDocumentAdmin(admin.ModelAdmin):
+    """File d'attente des pièces à vérifier. Chaque ouverture d'image est notée dans le journal d'audit."""
+
+    list_display = ("provider", "kind", "status", "created_at", "reviewed_at", "image")
+    list_filter = ("status", "kind")
+    search_fields = ("provider__user__phone", "provider__user__full_name")
+    list_select_related = ("provider__user",)
+    fields = ("provider", "kind", "image", "status", "reject_reason", "created_at", "reviewed_at")
+    readonly_fields = ("provider", "kind", "image", "created_at", "reviewed_at")
+
+    @admin.display(description="Image")
+    def image(self, obj):
+        return _document_link(obj)
+
+    def has_add_permission(self, request):
+        return False
+
+    def get_urls(self):
+        return [
+            path("<int:pk>/image/", self.admin_site.admin_view(self.open_file),
+                 name="accounts_providerdocument_open"),
+            *super().get_urls(),
+        ]
+
+    def open_file(self, request, pk):
+        doc = get_object_or_404(ProviderDocument, pk=pk)
+        if not self.has_view_permission(request, doc):
+            raise PermissionDenied
+        if not doc.file:
+            raise Http404("Image effacée.")
+        AuditLog.objects.create(
+            actor=request.user, action="document_opened", target_type="ProviderDocument", target_id=str(doc.pk),
+            ip=request.META.get("REMOTE_ADDR") or None,
+        )
+        resp = FileResponse(doc.file.open("rb"), content_type="image/jpeg")
+        resp["Cache-Control"] = "no-store, private"
+        resp["X-Content-Type-Options"] = "nosniff"
+        return resp
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if "status" in form.changed_data:
+            verification.document_reviewed(obj)
+
+    def delete_model(self, request, obj):
+        verification.delete_document(obj)
+
+    def delete_queryset(self, request, queryset):
+        for doc in queryset:
+            verification.delete_document(doc)
+
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    """Messages reçus par « Nous contacter ». Écrire la réponse et enregistrer : la personne est prévenue."""
+
+    list_display = ("created_at", "user", "topic", "short_body", "replied_at")
+    list_filter = (("replied_at", admin.EmptyFieldListFilter), "topic")
+    search_fields = ("user__phone", "user__full_name", "body")
+    list_select_related = ("user",)
+    fields = ("user", "topic", "body", "created_at", "reply", "replied_at")
+    readonly_fields = ("user", "topic", "body", "created_at", "replied_at")
+
+    @admin.display(description="Message")
+    def short_body(self, obj):
+        return obj.body[:80]
+
+    def has_add_permission(self, request):
+        return False
+
+    def save_model(self, request, obj, form, change):
+        answered = "reply" in form.changed_data and bool(obj.reply.strip())
+        if answered:
+            obj.replied_at = timezone.now()
+        super().save_model(request, obj, form, change)
+        if answered:
+            from apps.marketplace.notifications import notify
+
+            notify(obj.user, "contact_reply", "Réponse de BRICOOL", obj.reply[:250])
+
+
 @admin.register(ProviderProfile)
 class ProviderProfileAdmin(admin.ModelAdmin):
-    inlines = (PortfolioPhotoInline,)
+    inlines = (ProviderDocumentInline, PortfolioPhotoInline)
     list_display = ("user", "business_name", "legal_status", "verification_status", "rating_avg", "missions_count", "is_available")
     list_filter = ("verification_status", "legal_status", "is_available", "base_wilaya")
     search_fields = ("user__phone", "user__full_name", "business_name", "rc_number", "nif")
@@ -68,13 +182,27 @@ class ProviderProfileAdmin(admin.ModelAdmin):
 
     @admin.action(description="Valider les prestataires sélectionnés")
     def approve_selected(self, request, queryset):
-        n = queryset.update(verification_status=ProviderProfile.Verification.APPROVED, verified_at=timezone.now())
-        self.message_user(request, f"{n} prestataire(s) validé(s).")
+        n = sum(verification.set_profile_status(p, ProviderProfile.Verification.APPROVED)
+                for p in queryset.select_related("user"))
+        self.message_user(request, f"{n} prestataire(s) validé(s) et prévenu(s).")
 
     @admin.action(description="Refuser les prestataires sélectionnés")
     def reject_selected(self, request, queryset):
-        n = queryset.update(verification_status=ProviderProfile.Verification.REJECTED)
-        self.message_user(request, f"{n} prestataire(s) refusé(s).")
+        n = sum(verification.set_profile_status(p, ProviderProfile.Verification.REJECTED)
+                for p in queryset.select_related("user"))
+        self.message_user(request, f"{n} prestataire(s) refusé(s) et prévenu(s).")
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "verification_status" in form.changed_data:
+            verification.profile_reviewed(obj)
+
+    def save_formset(self, request, form, formset, change):
+        super().save_formset(request, form, formset, change)
+        if formset.model is ProviderDocument:
+            for doc, fields in formset.changed_objects:
+                if "status" in fields:
+                    verification.document_reviewed(doc)
 
 
 @admin.register(SiteText)

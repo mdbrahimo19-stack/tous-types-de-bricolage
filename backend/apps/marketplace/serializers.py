@@ -21,6 +21,7 @@ from .models import (
     Review,
     ServiceRequest,
 )
+from .push_texts import push_text
 
 
 class RequestPhotoSerializer(serializers.ModelSerializer):
@@ -373,10 +374,24 @@ class ConversationSerializer(serializers.ModelSerializer):
 
 
 class NotificationSerializer(serializers.ModelSerializer):
+    """Les textes sont enregistrés en français. En arabe et en anglais : titre traduit + sujet de la demande."""
+
+    # texte déjà écrit dans la langue de la personne, ou réponse libre de l'équipe
+    KEEP_BODY = ("request_nearby", "contact_reply")
+
     class Meta:
         model = Notification
         fields = ("id", "type", "title", "body", "data", "is_read", "created_at")
         read_only_fields = fields
+
+    def to_representation(self, obj):
+        row = super().to_representation(obj)
+        language = self.context["request"].user.language
+        if language != "fr":
+            row["title"] = push_text(obj.type, language)[0]
+            if obj.type not in self.KEEP_BODY:
+                row["body"] = self.context.get("subjects", {}).get(obj.pk, "")
+        return row
 
 
 # --------------------------------------------------------------------------
@@ -461,6 +476,7 @@ class ProviderPublicProfileSerializer(serializers.ModelSerializer):
     base_wilaya = serializers.SerializerMethodField()
     categories = serializers.SerializerMethodField()
     badges = serializers.SerializerMethodField()
+    is_favorite = serializers.SerializerMethodField()
     portfolio = PortfolioPhotoSerializer(many=True, read_only=True)
 
     class Meta:
@@ -469,7 +485,16 @@ class ProviderPublicProfileSerializer(serializers.ModelSerializer):
             "id", "full_name", "photo", "business_name", "legal_status", "bio", "years_experience",
             "base_wilaya", "rating_avg", "reviews_count", "missions_count", "is_available",
             "verification_status", "is_verified", "member_since", "categories", "badges", "portfolio",
+            "is_favorite",
         )
+
+    def get_is_favorite(self, obj):
+        request = self.context.get("request")
+        if request is None or not request.user.is_authenticated:
+            return False
+        if not hasattr(request, "_favorite_ids"):  # une seule requête, même pour une liste
+            request._favorite_ids = set(request.user.favorites.values_list("provider_id", flat=True))
+        return obj.pk in request._favorite_ids
 
     def get_base_wilaya(self, obj):
         w = obj.base_wilaya
