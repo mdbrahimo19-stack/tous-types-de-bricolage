@@ -190,7 +190,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  context.tr('welcome_title'),
+                                  context.tr(AppFlavor.isPro ? 'welcome_title_pro' : 'welcome_title'),
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     color: onHero.withValues(alpha: 0.95),
@@ -251,7 +251,7 @@ class _PhoneScreenState extends State<PhoneScreen> {
                   children: [
                     if (!compact) ...[
                       Text(
-                        context.tr('welcome_sub'),
+                        context.tr(AppFlavor.isPro ? 'welcome_sub_pro' : 'welcome_sub'),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,

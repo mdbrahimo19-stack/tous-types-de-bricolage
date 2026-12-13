@@ -12,11 +12,14 @@ typedef Json = Map<String, dynamic>;
 
 /// Erreur renvoyée par l'API, avec un message lisible pour l'utilisateur.
 class ApiException implements Exception {
-  ApiException(this.message, {this.status, this.body});
+  ApiException(this.message, {this.status, this.body, this.retryAfter});
 
   final String message;
   final int? status;
   final dynamic body;
+
+  /// Trop de demandes (429) : secondes à attendre, si le serveur les donne.
+  final int? retryAfter;
 
   bool get isUnavailable => status == 503;
   bool get isForbidden => status == 403;
@@ -160,7 +163,8 @@ class ApiClient {
 
     final decoded = resp.body.isEmpty ? null : _tryJson(utf8.decode(resp.bodyBytes));
     if (resp.statusCode >= 200 && resp.statusCode < 300) return decoded;
-    throw ApiException(_errorMessage(decoded, resp.statusCode), status: resp.statusCode, body: decoded);
+    throw ApiException(_errorMessage(decoded, resp.statusCode),
+        status: resp.statusCode, body: decoded, retryAfter: int.tryParse(resp.headers['retry-after'] ?? ''));
   }
 
   Future<http.Response> _rawSend(

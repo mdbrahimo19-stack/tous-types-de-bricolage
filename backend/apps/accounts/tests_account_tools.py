@@ -14,7 +14,7 @@ from PIL import Image
 from rest_framework.test import APIClient
 
 from apps.accounts import privacy
-from apps.accounts.models import ContactMessage, FavoriteProvider, ProviderDocument, ProviderProfile, User
+from apps.accounts.models import ContactMessage, FavoriteProvider, PhoneOTP, ProviderDocument, ProviderProfile, User
 from apps.catalog.models import Category
 from apps.locations.models import Commune, Wilaya
 from apps.marketplace.models import AuditLog, Conversation, Notification, ServiceRequest
@@ -246,6 +246,25 @@ class FavoriteTests(TestCase):
         self.assertEqual(len(privacy.export_user_data(self.user)["artisans_favoris"]), 1)
         privacy.anonymize_user(self.pro.user)
         self.assertFalse(FavoriteProvider.objects.exists())
+
+
+class SmsLimitTests(TestCase):
+    """Limite par numéro : un même numéro attend, les autres (même connexion 4G) continuent."""
+
+    def _ask(self, phone):
+        return APIClient().post("/api/auth/otp/request/", {"phone": phone, "purpose": "registration"}, format="json")
+
+    @override_settings(OTP_PER_PHONE_HOUR=2)
+    def test_limit_is_per_phone_and_gives_the_waiting_time(self):
+        cache.clear()
+        for _ in range(2):
+            self.assertEqual(self._ask("+213661000251").status_code, 200)
+        refused = self._ask("+213661000251")
+        self.assertEqual(refused.status_code, 429)
+        self.assertTrue(3500 < int(refused["Retry-After"]) <= 3600, refused["Retry-After"])
+        self.assertEqual(self._ask("+213661000252").status_code, 200)
+        PhoneOTP.objects.update(created_at=timezone.now() - timedelta(minutes=61))
+        self.assertEqual(self._ask("+213661000251").status_code, 200)
 
 
 class NameTests(TestCase):

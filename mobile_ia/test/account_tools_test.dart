@@ -13,6 +13,7 @@ import 'package:ttb_mobile/screens/notifications.dart';
 import 'package:ttb_mobile/screens/profile.dart';
 import 'package:ttb_mobile/screens/shared.dart';
 import 'package:ttb_mobile/state/session.dart';
+import 'package:ttb_mobile/widgets/common.dart';
 
 const _now = '2026-12-13T10:00:00Z';
 
@@ -237,7 +238,20 @@ void main() {
     expect(find.text('C\'est réparé.'), findsOneWidget);
   });
 
-  testWidgets('favoris : liste et retrait', (tester) async {
+  testWidgets('trop de demandes : message traduit, en minutes', (tester) async {
+    late BuildContext ctx;
+    final home = Builder(builder: (c) {
+      ctx = c;
+      return const SizedBox();
+    });
+    await _pump(tester, home, {});
+    expect(errorText(ctx, ApiException('Requête ralentie.', status: 429, retryAfter: 2282)),
+        'Trop de demandes. Réessayez dans 39 min.');
+    expect(errorText(ctx, ApiException('x', status: 429)), 'Trop de demandes. Réessayez un peu plus tard.');
+    expect(errorText(ctx, ApiException('Nom vide', status: 400)), 'Nom vide');
+  });
+
+  testWidgets('favoris : liste et retrait',(tester) async {
     final api = await _pump(tester, const FavoritesScreen(), {
       '/api/favorites/': [
         {'id': 7, 'full_name': 'Karim', 'business_name': '', 'is_verified': true, 'rating_avg': '4.5', 'reviews_count': 2},

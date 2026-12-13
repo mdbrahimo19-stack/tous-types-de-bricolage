@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.shortcuts import render
 from rest_framework import generics, serializers, status
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import PermissionDenied, Throttled, ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -10,7 +10,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from . import privacy, verification
 from .models import ContactMessage, ProviderDocument, User
-from .otp import issue_otp, verify_otp
+from .otp import issue_otp, seconds_before_next_otp, verify_otp
 from .site_en import CATEGORY_NAMES_EN, SITE_TEXT_EN, category_name
 from .sms import SMSError
 from .serializers import (
@@ -44,6 +44,10 @@ class OTPRequestView(APIView):
             return Response(
                 {"detail": "Aucun compte associé à ce numéro."}, status=status.HTTP_404_NOT_FOUND
             )
+
+        wait = seconds_before_next_otp(phone)
+        if wait:
+            raise Throttled(wait=wait)
 
         try:
             _, code = issue_otp(phone, purpose)

@@ -137,7 +137,10 @@ REST_FRAMEWORK = {
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_THROTTLE_CLASSES": ("rest_framework.throttling.ScopedRateThrottle",),
-    "DEFAULT_THROTTLE_RATES": {"otp": "5/hour", "auth": "20/hour", "requests": "60/hour", "ai": "30/hour",
+    # otp et auth : limite par connexion Internet, partagée par beaucoup de téléphones en 4G, donc large.
+    # La vraie protection contre l'abus de SMS est la limite par numéro (OTP_PER_PHONE_HOUR).
+    "DEFAULT_THROTTLE_RATES": {"otp": "300/hour" if DEBUG else "40/hour", "auth": "300/hour" if DEBUG else "60/hour",
+"requests": "60/hour", "ai": "30/hour",
                                "contact": "10/hour"},
 }
 
@@ -171,6 +174,8 @@ PUSH_BACKEND = os.getenv("PUSH_BACKEND", "console")  # console | fcm
 OTP_TTL_SECONDS = int(os.getenv("OTP_TTL_SECONDS", "300"))
 OTP_LENGTH = 6
 OTP_MAX_ATTEMPTS = 5
+# codes SMS par numéro et par heure (chaque SMS est payant) ; large en développement, pour les essais
+OTP_PER_PHONE_HOUR = int(os.getenv("OTP_PER_PHONE_HOUR", "50" if DEBUG else "5"))
 OTP_EXPOSE_IN_RESPONSE = DEBUG  # confort dev : renvoie le code dans la réponse API
 FIREBASE_CREDENTIALS_FILE = os.getenv("FIREBASE_CREDENTIALS_FILE", "")
 

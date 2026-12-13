@@ -42,8 +42,17 @@ String formatDate(BuildContext context, dynamic iso, {bool withTime = true}) {
 // ==========================================================================
 //  Dialogues / messages
 // ==========================================================================
+String errorText(BuildContext context, Object error) {
+  if (error is! ApiException) return context.tr('error_generic');
+  if (error.status == 429) {
+    final seconds = error.retryAfter;
+    return seconds == null ? context.tr('too_many') : context.tr('too_many_wait', {'n': (seconds / 60).ceil()});
+  }
+  return error.message;
+}
+
 void showError(BuildContext context, Object error) {
-  final msg = error is ApiException ? error.message : context.tr('error_generic');
+  final msg = errorText(context, error);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg), backgroundColor: Theme.of(context).colorScheme.error));

@@ -16,6 +16,10 @@ const Map<String, String> stringsEn = {
   'error_generic': 'Something went wrong.',
   'da': 'DZD',
   // --- auth
+  'too_many': 'Too many requests. Please try again a little later.',
+  'too_many_wait': 'Too many requests. Please try again in {n} min.',
+  'welcome_title_pro': 'Get requests near you',
+  'welcome_sub_pro': 'Plumber, electrician, painter, air conditioning… Send your quotes and find new clients.',
   'welcome_title': 'Find the right professional, near you',
   'welcome_sub': 'Plumber, electrician, painter, air conditioning… Describe your need, get quotes.',
   'phone_label': 'Phone number',

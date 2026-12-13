@@ -1,5 +1,6 @@
 """Génération et vérification des codes OTP (flow maison)."""
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
@@ -33,6 +34,15 @@ def issue_otp(phone, purpose: str):
         otp.delete()
         raise
     return otp, code
+
+
+def seconds_before_next_otp(phone) -> int:
+    """0 si un code peut être envoyé à ce numéro, sinon le nombre de secondes à attendre."""
+    hour_ago = timezone.now() - timedelta(hours=1)
+    recent = PhoneOTP.objects.filter(phone=phone, created_at__gt=hour_ago).order_by("-created_at")
+    limit = settings.OTP_PER_PHONE_HOUR
+    blocking = recent.values_list("created_at", flat=True)[limit - 1:limit].first()
+    return max(1, int((blocking - hour_ago).total_seconds())) if blocking else 0
 
 
 def verify_otp(phone, code: str, purpose: str) -> bool:
