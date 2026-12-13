@@ -9,6 +9,7 @@ import logging
 from django.conf import settings
 
 from .models import Notification
+from .push_texts import push_text
 
 logger = logging.getLogger("ttb.push")
 
@@ -38,7 +39,8 @@ def notify(user, type_, title, body="", *, data=None, push=True):
     )
     if push:
         try:
-            _send_push(user, title, body, notif.data)
+            # Google ne reçoit qu'un texte général ; le détail se lit dans l'application
+            _send_push(user, *push_text(type_, user.language), notif.data)
         except Exception:  # ne jamais casser le flux métier pour une notif
             logger.exception("Échec envoi push à %s", user)
     return notif

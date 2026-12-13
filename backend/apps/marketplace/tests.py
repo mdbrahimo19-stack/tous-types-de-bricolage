@@ -30,6 +30,7 @@ def make_provider(phone, category, communes, *, verified=True, lat=None, lng=Non
 
 def make_user(phone="+213661000001", **kw):
     user = User.objects.create_user(phone=phone, phone_verified=True, full_name="Client Test", **kw)
+    user.accept_client_terms(settings.CLIENT_TERMS_VERSION)
     ClientProfile.objects.create(user=user)
     return user
 

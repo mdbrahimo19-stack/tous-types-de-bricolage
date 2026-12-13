@@ -25,6 +25,8 @@ class OTPVerifySerializer(serializers.Serializer):
     language = serializers.ChoiceField(choices=["fr", "ar", "en"], required=False, default="fr")
     # consentement explicite à la politique de confidentialité (obligatoire à l'inscription)
     accept_privacy = serializers.BooleanField(required=False, default=False)
+    # conditions d'utilisation pour les clients (case séparée ; obligatoires pour publier une demande)
+    accept_client_terms = serializers.BooleanField(required=False, default=False)
     # commune choisie à l'inscription (bouton GPS ou recherche) ; position GPS gardée pour un pro seulement
     commune = serializers.PrimaryKeyRelatedField(
         queryset=Commune.objects.filter(wilaya__is_active=True), required=False, allow_null=True
@@ -62,6 +64,7 @@ class UserSerializer(serializers.ModelSerializer):
     privacy_required = serializers.SerializerMethodField()
     # vrai pour un professionnel tant qu'il n'a pas accepté la version actuelle des conditions pro
     pro_terms_required = serializers.BooleanField(read_only=True)
+    client_terms_required = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -70,9 +73,11 @@ class UserSerializer(serializers.ModelSerializer):
             "phone_verified", "language", "date_joined", "client_profile", "provider_profile",
             "privacy_version", "privacy_accepted_at", "privacy_required",
             "pro_terms_version", "pro_terms_accepted_at", "pro_terms_required",
+            "client_terms_version", "client_terms_accepted_at", "client_terms_required",
         )
         read_only_fields = ("id", "phone", "is_client", "is_provider", "phone_verified", "date_joined",
-                            "privacy_version", "privacy_accepted_at", "pro_terms_version", "pro_terms_accepted_at")
+                            "privacy_version", "privacy_accepted_at", "pro_terms_version", "pro_terms_accepted_at",
+                            "client_terms_version", "client_terms_accepted_at")
 
     def get_privacy_required(self, obj):
         from django.conf import settings

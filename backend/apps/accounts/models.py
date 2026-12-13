@@ -58,6 +58,23 @@ class User(AbstractBaseUser, PermissionsMixin):
     pro_terms_version = models.CharField(_("conditions professionnels acceptées"), max_length=20, blank=True)
     pro_terms_accepted_at = models.DateTimeField(_("conditions acceptées le"), null=True, blank=True)
 
+    # preuve d'acceptation des conditions d'utilisation pour les clients : version et date
+    client_terms_version = models.CharField(_("conditions clients acceptées"), max_length=20, blank=True)
+    client_terms_accepted_at = models.DateTimeField(_("conditions clients acceptées le"), null=True, blank=True)
+
+    def accept_client_terms(self, version, save=True):
+        self.client_terms_version = version
+        self.client_terms_accepted_at = timezone.now()
+        if save:
+            self.save(update_fields=["client_terms_version", "client_terms_accepted_at"])
+
+    @property
+    def client_terms_required(self):
+        """Vrai tant que la version actuelle des conditions clients n'est pas acceptée (publier une demande)."""
+        from django.conf import settings
+
+        return self.client_terms_version != settings.CLIENT_TERMS_VERSION
+
     def accept_privacy(self, version, save=True):
         self.privacy_version = version
         self.privacy_accepted_at = timezone.now()

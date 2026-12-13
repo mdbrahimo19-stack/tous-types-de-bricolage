@@ -62,6 +62,16 @@ class FcmPushTests(TestCase):
         # l'app désinstallée est oubliée, l'autre téléphone est gardé
         self.assertEqual(list(self.user.devices.values_list("token", flat=True)), ["good-token-123"])
 
+    def test_google_never_receives_names_or_request_titles(self):
+        self.user.language = "ar"
+        for type_ in ("new_message", "type_inconnu"):
+            notif = notify(self.user, type_, "Nouveau message", "Karim Benali · Fuite cuisine")
+            self.assertIn("Karim Benali", notif.body)  # le détail reste chez nous
+        sent = str([body for _, body in self.session.sent])
+        self.assertIn("رسالة جديدة", sent)  # dans la langue de la personne
+        self.assertNotIn("Karim", sent)
+        self.assertNotIn("Fuite", sent)
+
     def test_push_failure_never_breaks_the_notification(self):
         with mock.patch.object(push_fcm, "send", side_effect=RuntimeError("Google injoignable")):
             notif = notify(self.user, "message", "Nouveau message")

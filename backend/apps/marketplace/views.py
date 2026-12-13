@@ -162,9 +162,20 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
             .order_by("-created_at")
         )
 
+    def _require_client_terms(self):
+        if self.request.user.client_terms_required:
+            raise PermissionDenied({
+                "detail": "Acceptez les conditions d'utilisation avant de publier une demande "
+                          "(fermez puis rouvrez l'application).",
+                "code": "client_terms_required",
+            })
+
     def perform_create(self, serializer):
+        publish_now = str(self.request.data.get("publish_now", "")).lower() in {"1", "true", "yes"}
+        if publish_now:
+            self._require_client_terms()  # avant d'enregistrer : pas de brouillon orphelin
         instance = serializer.save()
-        if str(self.request.data.get("publish_now", "")).lower() in {"1", "true", "yes"}:
+        if publish_now:
             self._publish(instance)
 
     def _assert_draft(self, instance):
@@ -185,6 +196,7 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
         ).count()
 
     def _publish(self, instance):
+        self._require_client_terms()
         if instance.status not in {DRAFT, ServiceRequest.Status.EXPIRED}:
             raise ValidationError("Cette demande ne peut pas être publiée.")
         if self._active_count() >= settings.MAX_ACTIVE_REQUESTS_PER_CLIENT:

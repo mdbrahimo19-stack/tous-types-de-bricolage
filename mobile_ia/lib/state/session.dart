@@ -58,6 +58,15 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Espace client : vrai tant que la version actuelle des conditions clients n'est pas acceptée.
+  bool get clientTermsRequired => !asProvider && user?['client_terms_required'] == true;
+
+  Future<void> acceptClientTerms() async {
+    user = (await api.post('/api/auth/me/client-terms/') as Map).cast<String, dynamic>();
+    await _cacheUser();
+    notifyListeners();
+  }
+
   /// Vrai pendant le démarrage (l'app affiche un écran de chargement au lieu de rester figée).
   bool initializing = false;
 
@@ -156,6 +165,7 @@ class Session extends ChangeNotifier {
     required String purpose,
     String fullName = '',
     bool acceptPrivacy = false,
+    bool acceptClientTerms = false,
     int? communeId,
     double? latitude,
     double? longitude,
@@ -166,6 +176,7 @@ class Session extends ChangeNotifier {
       'purpose': purpose,
       // consentement explicite (case cochée) : obligatoire à l'inscription
       if (acceptPrivacy) 'accept_privacy': true,
+      if (acceptClientTerms) 'accept_client_terms': true,
       // BRICOOL Pro : le compte devient artisan (même s'il existait déjà comme client)
       'as_provider': AppFlavor.isPro,
       if (purpose == 'registration') ...{

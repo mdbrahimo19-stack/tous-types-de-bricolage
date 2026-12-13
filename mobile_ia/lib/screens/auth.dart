@@ -377,6 +377,7 @@ class _OtpScreenState extends State<OtpScreen> {
   final _name = TextEditingController();
   bool _busy = false;
   bool _privacyAccepted = false;
+  bool _termsAccepted = false;
   CommuneChoice? _commune;
 
   bool get _isRegistration => widget.purpose == 'registration';
@@ -391,6 +392,10 @@ class _OtpScreenState extends State<OtpScreen> {
       showInfo(context, context.tr('privacy_required_msg'));
       return;
     }
+    if (_isRegistration && !AppFlavor.isPro && !_termsAccepted) {
+      showInfo(context, context.tr('client_terms_required_msg'));
+      return;
+    }
     setState(() => _busy = true);
     final ok = await runAction(context, () async {
       await context.read<Session>().verifyOtp(
@@ -399,6 +404,7 @@ class _OtpScreenState extends State<OtpScreen> {
         purpose: widget.purpose,
         fullName: _name.text.trim(),
         acceptPrivacy: _privacyAccepted,
+        acceptClientTerms: _termsAccepted,
         communeId: _commune?.id,
         latitude: _commune?.fix?.latitude,
         longitude: _commune?.fix?.longitude,
@@ -465,6 +471,12 @@ class _OtpScreenState extends State<OtpScreen> {
                 value: _privacyAccepted,
                 onChanged: (v) => setState(() => _privacyAccepted = v),
               ),
+              // l'artisan accepte ses propres conditions sur l'écran suivant
+              if (!AppFlavor.isPro)
+                ClientTermsCheckbox(
+                  value: _termsAccepted,
+                  onChanged: (v) => setState(() => _termsAccepted = v),
+                ),
             ],
             const SizedBox(height: 20),
             FilledButton(

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditions des clients · BRICOOL</title>
+<style>
+  :root { --ink:#0A0A0A; --muted:#555; --line:#D9D9D9; --accent:#E4002B; }
+  body { margin:0; background:#fff; color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.6; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:26px; margin:8px 0 4px; letter-spacing:-.5px; }
+  h2 { font-size:17px; margin:28px 0 8px; border-top:1.5px solid var(--ink); padding-top:10px; }
+  p, li { font-size:15px; }
+  .meta { color:var(--muted); font-size:13px; }
+  nav a { color:var(--accent); margin-inline-end:12px; font-weight:700; }
+  section + section { margin-top:56px; }
+  [dir="rtl"] { font-family:"Segoe UI",Tahoma,sans-serif; }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="#fr">Français</a><a href="#ar">العربية</a><a href="#en">English</a></nav>
+
+<section id="fr">
+<h1>Conditions d'utilisation pour les clients</h1>
+<p class="meta">Application BRICOOL · Version {{ version }}</p>
+
+<h2>1. Le rôle de BRICOOL</h2>
+<p>BRICOOL vous met en relation avec des artisans. Le contrat de travaux est conclu directement entre vous et
+l'artisan : BRICOOL n'est pas partie à ce contrat. Pour vous, l'application est gratuite.</p>
+
+<h2>2. Votre compte</h2>
+<p>Vous avez 18 ans ou plus et vous donnez des informations vraies. Votre compte est personnel. Vous ne communiquez
+jamais le code reçu par SMS, même à quelqu'un qui dit faire partie de l'équipe BRICOOL.</p>
+
+<h2>3. Votre demande</h2>
+<p>Vous décrivez un vrai besoin, avec la bonne adresse. Les fausses demandes sont interdites.</p>
+
+<h2>4. Le devis</h2>
+<p>En acceptant un devis, vous acceptez son prix et vos coordonnées sont transmises à l'artisan. Le prix ne change
+pas sans votre accord.</p>
+
+<h2>5. Le rendez-vous</h2>
+<p>Vous êtes présent à l'heure prévue, ou vous annulez à l'avance dans l'application. Si l'artisan vous signale
+absent à tort, vous avez {{ contest_hours }} heures pour contester dans l'application.</p>
+
+<h2>6. La fin du travail</h2>
+<ul>
+<li>Après le rendez-vous, l'application vous demande si le travail est effectué, non effectué, ou si l'artisan n'est pas venu.</li>
+<li><strong>Sans réponse de votre part {{ auto_confirm_hours }} heures après la question, le travail est considéré comme effectué dans l'application.</strong></li>
+<li>Cette règle sert seulement à terminer la mission dans l'application. Vous gardez tous vos droits contre l'artisan, par exemple en cas de malfaçon ou de travail non fait.</li>
+</ul>
+
+<h2>7. Le paiement</h2>
+<p>Vous payez directement l'artisan. BRICOOL ne reçoit pas cet argent et ne peut pas vous le rembourser.</p>
+
+<h2>8. Les avis et le respect</h2>
+<p>Vos avis sont honnêtes et portent sur un travail réel. Les menaces, les insultes, la discrimination et les faux
+avis sont interdits. Un avis qui semble faux est mis en attente jusqu'à sa vérification par BRICOOL.</p>
+
+<h2>9. Suspension</h2>
+<p>En cas d'abus (fausses demandes, menaces, fraude), BRICOOL peut suspendre votre compte. Vous pouvez donner vos
+explications à l'adresse ci-dessous.</p>
+
+<h2>10. Modifications et contact</h2>
+<p>Si ces conditions changent, l'application vous demandera de lire et d'accepter la nouvelle version.
+L'utilisation de vos données est expliquée dans la <a href="/confidentialite/#fr">politique de confidentialité</a>.
+Questions : <strong>{{ contact_email }}</strong> · {{ legal_name }}</p>
+</section>
+
+<section id="ar" dir="rtl" lang="ar">
+<h1>شروط الاستخدام الخاصة بالزبائن</h1>
+<p class="meta">تطبيق BRICOOL · الإصدار {{ version }}</p>
+
+<h2>1. دور BRICOOL</h2>
+<p>تربطك BRICOOL بحرفيين. يُبرم عقد الأشغال مباشرة بينك وبين الحرفي، وBRICOOL ليست طرفًا في هذا العقد.
+التطبيق مجاني بالنسبة إليك.</p>
+
+<h2>2. حسابك</h2>
+<p>عمرك 18 سنة أو أكثر وتقدّم معلومات صحيحة. حسابك شخصي. لا تُعطِ أبدًا الرمز الذي يصلك عبر الرسائل القصيرة،
+حتى لشخص يقول إنه من فريق BRICOOL.</p>
+
+<h2>3. طلبك</h2>
+<p>تصف حاجة حقيقية مع العنوان الصحيح. الطلبات الوهمية ممنوعة.</p>
+
+<h2>4. عرض السعر</h2>
+<p>بقبولك عرض السعر، تقبل ثمنه وتُرسل معلومات الاتصال بك إلى الحرفي. لا يتغير السعر دون موافقتك.</p>
+
+<h2>5. الموعد</h2>
+<p>تكون حاضرًا في الوقت المحدد، أو تلغي مسبقًا في التطبيق. إذا أبلغ الحرفي خطأً أنك كنت غائبًا، فلديك
+{{ contest_hours }} ساعة للاعتراض في التطبيق.</p>
+
+<h2>6. نهاية العمل</h2>
+<ul>
+<li>بعد الموعد، يسألك التطبيق هل أُنجز العمل أو لم يُنجز أو أن الحرفي لم يأتِ.</li>
+<li><strong>إذا لم ترد خلال {{ auto_confirm_hours }} ساعة من السؤال، يُعتبر العمل منجزًا في التطبيق.</strong></li>
+<li>تُستعمل هذه القاعدة فقط لإنهاء المهمة في التطبيق. وتحتفظ بكل حقوقك تجاه الحرفي، مثلًا في حالة عيب في الأشغال أو عمل لم يُنجز.</li>
+</ul>
+
+<h2>7. الدفع</h2>
+<p>تدفع مباشرة للحرفي. لا تستلم BRICOOL هذا المال ولا يمكنها إرجاعه إليك.</p>
+
+<h2>8. التقييمات والاحترام</h2>
+<p>تقييماتك صادقة وتخص عملًا حقيقيًا. يُمنع التهديد والشتم والتمييز والتقييمات المزيفة. كل تقييم يبدو مزيفًا يبقى
+معلقًا إلى أن تتحقق منه BRICOOL.</p>
+
+<h2>9. التعليق</h2>
+<p>في حالة التجاوز (طلبات وهمية، تهديد، احتيال)، يمكن لـ BRICOOL تعليق حسابك. يمكنك تقديم توضيحاتك على العنوان أدناه.</p>
+
+<h2>10. التعديلات والاتصال</h2>
+<p>إذا تغيّرت هذه الشروط، سيطلب منك التطبيق قراءة النسخة الجديدة وقبولها.
+استعمال معطياتك مشروح في <a href="/confidentialite/#ar">سياسة الخصوصية</a>.
+للأسئلة: <strong>{{ contact_email }}</strong> · {{ legal_name }}</p>
+</section>
+
+<section id="en" lang="en">
+<h1>Terms of use for clients</h1>
+<p class="meta">BRICOOL app · Version {{ version }}</p>
+
+<h2>1. The role of BRICOOL</h2>
+<p>BRICOOL puts you in touch with professionals. The work contract is made directly between you and the
+professional: BRICOOL is not a party to it. The app is free for you.</p>
+
+<h2>2. Your account</h2>
+<p>You are 18 or over and you give true information. Your account is personal. You never share the code received by
+SMS, even with someone claiming to be from the BRICOOL team.</p>
+
+<h2>3. Your request</h2>
+<p>You describe a real need, with the right address. Fake requests are forbidden.</p>
+
+<h2>4. The quote</h2>
+<p>By accepting a quote, you accept its price and your contact details are sent to the professional. The price does
+not change without your agreement.</p>
+
+<h2>5. The appointment</h2>
+<p>You are present at the agreed time, or you cancel in advance in the app. If the professional wrongly reports you
+absent, you have {{ contest_hours }} hours to dispute it in the app.</p>
+
+<h2>6. The end of the work</h2>
+<ul>
+<li>After the appointment, the app asks you whether the work was done, not done, or whether the professional did not come.</li>
+<li><strong>Without an answer from you {{ auto_confirm_hours }} hours after the question, the work is considered done in the app.</strong></li>
+<li>This rule only serves to close the job in the app. You keep all your rights against the professional, for example in case of poor work or work not done.</li>
+</ul>
+
+<h2>7. Payment</h2>
+<p>You pay the professional directly. BRICOOL does not receive this money and cannot refund it.</p>
+
+<h2>8. Reviews and respect</h2>
+<p>Your reviews are honest and concern real work. Threats, insults, discrimination and fake reviews are forbidden.
+A review that looks fake is put on hold until BRICOOL has checked it.</p>
+
+<h2>9. Suspension</h2>
+<p>In case of abuse (fake requests, threats, fraud), BRICOOL may suspend your account. You can give your explanation
+at the address below.</p>
+
+<h2>10. Changes and contact</h2>
+<p>If these terms change, the app will ask you to read and accept the new version.
+The use of your data is explained in the <a href="/confidentialite/#en">privacy policy</a>.
+Questions: <strong>{{ contact_email }}</strong> · {{ legal_name }}</p>
+</section>
+</main>
+</body>
+</html>

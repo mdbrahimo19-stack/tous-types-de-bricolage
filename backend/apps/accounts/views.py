@@ -99,6 +99,8 @@ class OTPVerifyView(APIView):
 
         if data.get("accept_privacy"):
             user.accept_privacy(settings.PRIVACY_POLICY_VERSION)
+        if data.get("accept_client_terms"):
+            user.accept_client_terms(settings.CLIENT_TERMS_VERSION)
 
         if data.get("commune"):
             apply_signup_commune(user, data["commune"], data.get("latitude"), data.get("longitude"))
@@ -150,6 +152,16 @@ class MeProTermsView(APIView):
 
     def post(self, request):
         request.user.accept_pro_terms(settings.PRO_TERMS_VERSION)
+        return Response(UserSerializer(request.user, context={"request": request}).data)
+
+
+class MeClientTermsView(APIView):
+    """POST /api/auth/me/client-terms/ : le client accepte la version actuelle des conditions d'utilisation."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        request.user.accept_client_terms(settings.CLIENT_TERMS_VERSION)
         return Response(UserSerializer(request.user, context={"request": request}).data)
 
 
@@ -458,7 +470,7 @@ def privacy_policy(request):
             "L'assistant intelligent (aide à décrire une demande, estimation de prix, aide) transmet les textes "
             "que vous lui écrivez à un prestataire d'intelligence artificielle situé hors d'Algérie. Ce transfert "
             "n'est effectué qu'avec l'autorisation préalable de l'ANPDP. N'écrivez pas d'informations sensibles "
-            "à l'assistant. Toutes les autres données restent traitées en Algérie."
+            "à l'assistant. Les autres données restent traitées en Algérie."
         )
         transfer_ar = (
             "يرسل المساعد الذكي النصوص التي تكتبها له إلى مزوّد ذكاء اصطناعي خارج الجزائر، ولا يتم ذلك إلا بترخيص "
@@ -474,7 +486,13 @@ def privacy_policy(request):
         transfer = "Aucune donnée personnelle n'est transférée hors d'Algérie."
         transfer_ar = "لا يتم نقل أي معطيات شخصية إلى خارج الجزائر."
         transfer_en = "No personal data is transferred outside Algeria."
+    push_abroad = settings.PUSH_BACKEND == "fcm"
+    if push_abroad and not ai_abroad:
+        transfer = "Aucune autre donnée personnelle n'est transférée hors d'Algérie."
+        transfer_ar = "لا يتم نقل أي معطيات شخصية أخرى إلى خارج الجزائر."
+        transfer_en = "No other personal data is transferred outside Algeria."
     context = {
+        "push_abroad": push_abroad,
         "version": settings.PRIVACY_POLICY_VERSION,
         "legal_name": settings.LEGAL_NAME,
         "legal_address": settings.LEGAL_ADDRESS,
@@ -506,6 +524,17 @@ def pro_terms(request):
         "auto_confirm_hours": settings.WORK_AUTO_CONFIRM_HOURS,
         "contest_hours": settings.CONTEST_ABSENCE_HOURS,
         "no_show_max": settings.NO_SHOW_SUSPEND_AT,
+    })
+
+
+def client_terms(request):
+    """Page publique « Conditions d'utilisation pour les clients » (français, arabe, anglais)."""
+    return render(request, "legal/conditions_client.html", {
+        "version": settings.CLIENT_TERMS_VERSION,
+        "legal_name": settings.LEGAL_NAME,
+        "contact_email": settings.PRIVACY_CONTACT_EMAIL,
+        "auto_confirm_hours": settings.WORK_AUTO_CONFIRM_HOURS,
+        "contest_hours": settings.CONTEST_ABSENCE_HOURS,
     })
 
 

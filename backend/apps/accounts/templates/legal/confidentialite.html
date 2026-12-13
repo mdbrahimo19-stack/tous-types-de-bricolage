@@ -66,13 +66,18 @@ demandez. Vous pouvez retirer votre consentement à tout moment (voir « Vos dro
 numéro) ; les coordonnées ne sont échangées qu'après l'acceptation d'un devis. Sur la fiche publique d'un artisan,
 les avis n'affichent que le prénom et l'initiale du client.</li>
 <li><strong>Nos prestataires techniques</strong>, uniquement pour faire fonctionner le service : envoi de SMS,
-paiement en ligne (Slick-Pay / SATIM), hébergement.</li>
+paiement en ligne (Slick-Pay / SATIM), notifications (Google Firebase), hébergement.</li>
 <li><strong>L'équipe BRICOOL</strong> : vérification des artisans, paiements, litiges.</li>
 </ul>
 <p>Nous ne vendons jamais vos données.</p>
 
 <h2>5. Transferts hors d'Algérie</h2>
-<p>{{ transfer_text }}</p>
+{% if push_abroad %}<p><strong>Notifications.</strong> Pour faire sonner votre téléphone quand l'application est fermée, nous utilisons
+Firebase, un service de Google situé hors d'Algérie. Nous lui envoyons l'identifiant de notification de votre
+téléphone, un texte général (par exemple « Nouveau message ») et le numéro interne de la demande ou de la mission.
+Nous ne lui envoyons ni votre nom, ni votre numéro de téléphone, ni votre adresse, ni le contenu de vos messages
+et demandes. Quand vous vous déconnectez, cet identifiant est effacé de notre serveur.</p>
+{% endif %}<p>{{ transfer_text }}</p>
 
 <h2>6. Durée de conservation</h2>
 <ul>
@@ -141,13 +146,16 @@ nous ne vous le demanderons jamais.</p>
 <h2>4. من يطّلع على معطياتك</h2>
 <ul>
 <li>المستخدمون الآخرون عند الضرورة فقط: لا يُتبادل رقم الهاتف إلا بعد قبول عرض سعر.</li>
-<li>مقدّمو الخدمات التقنية: إرسال SMS، الدفع الإلكتروني (Slick-Pay / SATIM)، الاستضافة.</li>
+<li>مقدّمو الخدمات التقنية: إرسال SMS، الدفع الإلكتروني (Slick-Pay / SATIM)، الإشعارات (Google Firebase)، الاستضافة.</li>
 <li>فريق BRICOOL: التحقق من الحرفيين، المدفوعات، النزاعات.</li>
 </ul>
 <p>لا نبيع معطياتك أبداً.</p>
 
 <h2>5. النقل إلى خارج الجزائر</h2>
-<p>{{ transfer_text_ar }}</p>
+{% if push_abroad %}<p><strong>الإشعارات.</strong> لكي يرنّ هاتفك عندما يكون التطبيق مغلقاً، نستعمل Firebase، وهي خدمة من Google تقع خارج
+الجزائر. نرسل إليها معرّف الإشعارات الخاص بهاتفك ونصاً عاماً (مثلاً « رسالة جديدة ») والرقم الداخلي للطلب أو المهمة.
+لا نرسل إليها اسمك ولا رقم هاتفك ولا عنوانك ولا محتوى رسائلك وطلباتك. وعند تسجيل الخروج يُحذف هذا المعرّف من خادمنا.</p>
+{% endif %}<p>{{ transfer_text_ar }}</p>
 
 <h2>6. مدة الاحتفاظ</h2>
 <p>طالما الحساب نشط، ثم الحذف أو إخفاء الهوية بطلب منك أو بعد {{ retention_years }} سنوات من عدم النشاط. رموز SMS تُحذف بعد دقائق.
@@ -216,13 +224,17 @@ request. You can withdraw your consent at any time (see “Your rights”).</p>
 contact details are only exchanged after a quote is accepted. On a professional's public profile, reviews only
 show the client's first name and initial.</li>
 <li><strong>Our technical providers</strong>, only to run the service: sending SMS, online payment
-(Slick-Pay / SATIM), hosting.</li>
+(Slick-Pay / SATIM), notifications (Google Firebase), hosting.</li>
 <li><strong>The BRICOOL team</strong>: verification of professionals, payments, disputes.</li>
 </ul>
 <p>We never sell your data.</p>
 
 <h2>5. Transfers outside Algeria</h2>
-<p>{{ transfer_text_en }}</p>
+{% if push_abroad %}<p><strong>Notifications.</strong> To make your phone ring when the app is closed, we use Firebase, a Google service
+located outside Algeria. We send it your phone's notification identifier, a general text (for example “New message”)
+and the internal number of the request or job. We do not send it your name, phone number, address, or the content
+of your messages and requests. When you log out, this identifier is erased from our server.</p>
+{% endif %}<p>{{ transfer_text_en }}</p>
 
 <h2>6. Retention period</h2>
 <ul>

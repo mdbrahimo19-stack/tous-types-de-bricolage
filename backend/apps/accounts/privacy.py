@@ -84,6 +84,10 @@ def export_user_data(user, request=None):
                 "version_acceptee": user.pro_terms_version,
                 "acceptees_le": _value(user.pro_terms_accepted_at),
             },
+            "conditions_clients": {
+                "version_acceptee": user.client_terms_version,
+                "acceptees_le": _value(user.client_terms_accepted_at),
+            },
             "commune": _client_commune(user),
         },
         "adresses": _rows(Address.objects.filter(user=user)),

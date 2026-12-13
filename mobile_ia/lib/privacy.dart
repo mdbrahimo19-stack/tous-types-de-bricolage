@@ -80,29 +80,36 @@ class _PrivacyGateScreenState extends State<PrivacyGateScreen> {
   }
 }
 
-/// Ouvre les conditions d'utilisation des professionnels (page publique du serveur, 3 langues).
-Future<void> openProTerms(BuildContext context) async {
-  final url = Uri.parse('${ServerConfig.baseUrl}/conditions-professionnels/#${context.lang}');
+/// Ouvre les conditions d'utilisation des professionnels ou des clients (page publique du serveur, 3 langues).
+Future<void> openTerms(BuildContext context, {required bool pro}) async {
+  final page = pro ? 'conditions-professionnels' : 'conditions-clients';
+  final url = Uri.parse('${ServerConfig.baseUrl}/$page/#${context.lang}');
   if (!await launchUrl(url, mode: LaunchMode.externalApplication) && context.mounted) {
     showInfo(context, context.tr('card_open_failed'));
   }
 }
 
-/// BRICOOL Pro : l'artisan doit accepter la version actuelle des conditions pro avant de travailler.
-class ProTermsGateScreen extends StatefulWidget {
-  const ProTermsGateScreen({super.key});
+/// Compte existant : accepter la version actuelle des conditions de l'espace utilisé (pro ou client).
+class TermsGateScreen extends StatefulWidget {
+  const TermsGateScreen({super.key, required this.pro});
+
+  final bool pro;
 
   @override
-  State<ProTermsGateScreen> createState() => _ProTermsGateScreenState();
+  State<TermsGateScreen> createState() => _TermsGateScreenState();
 }
 
-class _ProTermsGateScreenState extends State<ProTermsGateScreen> {
+class _TermsGateScreenState extends State<TermsGateScreen> {
   bool _checked = false;
   bool _busy = false;
 
+  /// Textes « pro_terms_… » ou « client_terms_… ».
+  String get _k => widget.pro ? 'pro_terms' : 'client_terms';
+
   Future<void> _accept() async {
     setState(() => _busy = true);
-    await runAction(context, () => context.read<Session>().acceptProTerms());
+    final session = context.read<Session>();
+    await runAction(context, widget.pro ? session.acceptProTerms : session.acceptClientTerms);
     if (mounted) setState(() => _busy = false);
   }
 
@@ -114,14 +121,14 @@ class _ProTermsGateScreenState extends State<ProTermsGateScreen> {
         child: ListView(padding: const EdgeInsets.fromLTRB(24, 40, 24, 24), children: [
           Icon(Icons.gavel_outlined, size: 56, color: p.primary),
           const SizedBox(height: 16),
-          Text(context.tr('pro_terms_title'),
+          Text(context.tr('${_k}_title'),
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          Text(context.tr('pro_terms_gate_text'),
+          Text(context.tr('${_k}_gate_text'),
               textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.5, color: p.muted)),
           const SizedBox(height: 20),
           OutlinedButton.icon(
-            onPressed: () => openProTerms(context),
+            onPressed: () => openTerms(context, pro: widget.pro),
             icon: const Icon(Icons.open_in_new),
             label: Text(context.tr('pro_terms_read')),
           ),
@@ -131,7 +138,7 @@ class _ProTermsGateScreenState extends State<ProTermsGateScreen> {
             onChanged: (v) => setState(() => _checked = v ?? false),
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
-            title: Text(context.tr('pro_terms_accept_label'), style: const TextStyle(fontSize: 13.5, height: 1.4)),
+            title: Text(context.tr('${_k}_accept_label'),style: const TextStyle(fontSize: 13.5, height: 1.4)),
           ),
           const SizedBox(height: 12),
           FilledButton(
@@ -252,6 +259,48 @@ class PrivacyCheckbox extends StatelessWidget {
   final ValueChanged<bool> onChanged;
 
   @override
+  Widget build(BuildContext context) => _ConsentCheckbox(
+        value: value,
+        onChanged: onChanged,
+        label: context.tr('privacy_accept_label'),
+        readLabel: context.tr('privacy_read'),
+        onRead: () => openPrivacyPolicy(context),
+      );
+}
+
+/// Case « J'accepte les conditions d'utilisation » (inscription d'un client), avec lien pour les lire.
+class ClientTermsCheckbox extends StatelessWidget {
+  const ClientTermsCheckbox({super.key, required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => _ConsentCheckbox(
+        value: value,
+        onChanged: onChanged,
+        label: context.tr('client_terms_accept_label'),
+        readLabel: context.tr('client_terms_read'),
+        onRead: () => openTerms(context, pro: false),
+      );
+}
+
+class _ConsentCheckbox extends StatelessWidget {
+  const _ConsentCheckbox({
+    required this.value,
+    required this.onChanged,
+    required this.label,
+    required this.readLabel,
+    required this.onRead,
+  });
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String label;
+  final String readLabel;
+  final VoidCallback onRead;
+
+  @override
   Widget build(BuildContext context) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Checkbox(value: value, onChanged: (v) => onChanged(v ?? false)),
@@ -261,12 +310,12 @@ class PrivacyCheckbox extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             GestureDetector(
               onTap: () => onChanged(!value),
-              child: Text(context.tr('privacy_accept_label'), style: const TextStyle(fontSize: 13.5, height: 1.4)),
+              child: Text(label, style: const TextStyle(fontSize: 13.5, height: 1.4)),
             ),
             TextButton(
               style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
-              onPressed: () => openPrivacyPolicy(context),
-              child: Text(context.tr('privacy_read')),
+              onPressed: onRead,
+              child: Text(readLabel),
             ),
           ]),
         ),
