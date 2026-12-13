@@ -115,6 +115,8 @@ crontab -e
 ```
 
 Les 14 dernières sauvegardes (base + photos) sont gardées dans `/root/sauvegardes-ttb`.
+Les pièces d'identité des artisans (volume `private`) ne sont volontairement **pas** copiées : elles
+doivent pouvoir être effacées partout. En cas de perte du serveur, l'artisan les envoie de nouveau.
 Pensez à en copier une de temps en temps sur votre PC :
 `scp root@51.15.20.30:/root/sauvegardes-ttb/base_*.dump .`
 

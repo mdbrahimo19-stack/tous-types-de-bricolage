@@ -959,9 +959,7 @@ class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
         conv = self.get_object()
         if request.method == "GET":
             qs = conv.messages.select_related("conversation").order_by("created_at")
-            conv.messages.filter(read_at__isnull=True).exclude(sender=request.user).update(
-                read_at=timezone.now()
-            )
+            self._mark_read(conv)
             page = self.paginate_queryset(qs)
             data = MessageSerializer(page if page is not None else qs, many=True).data
             return self.get_paginated_response(data) if page is not None else Response(data)
@@ -1004,11 +1002,17 @@ class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
 
     @action(detail=True, methods=["post"])
     def read(self, request, pk=None):
-        conv = self.get_object()
-        updated = conv.messages.filter(read_at__isnull=True).exclude(sender=request.user).update(
-            read_at=timezone.now()
-        )
-        return Response({"marked_read": updated})
+        return Response({"marked_read": self._mark_read(self.get_object())})
+
+    def _mark_read(self, conv):
+        """Messages lus : les notifications « Nouveau message » de cette conversation le sont aussi."""
+        user = self.request.user
+        updated = conv.messages.filter(read_at__isnull=True).exclude(sender=user).update(read_at=timezone.now())
+        if updated:
+            Notification.objects.filter(
+                recipient=user, type="new_message", is_read=False, data__conversation_id=conv.id
+            ).update(is_read=True)
+        return updated
 
 
 class MessageFlagView(generics.GenericAPIView):

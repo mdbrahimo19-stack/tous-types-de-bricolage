@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
@@ -10,11 +7,13 @@ import '../l10n.dart';
 import '../location.dart';
 import '../state/session.dart';
 import '../theme.dart';
-import '../widgets/avatar.dart';
 import '../widgets/common.dart';
 import '../widgets/portfolio.dart';
+import '../widgets/profile_photo.dart';
 import 'client.dart' show PriceEstimateCard;
+import 'documents.dart';
 import 'guide_video.dart';
+import 'notifications.dart';
 import 'points.dart';
 import 'shared.dart';
 
@@ -39,11 +38,19 @@ class FeedScreen extends StatelessWidget {
                   child: EmptyState(
                     icon: Icons.hourglass_top,
                     text: context.tr(session.verificationStatus == 'rejected' ? 'rejected_provider' : 'not_verified'),
-                    action: FilledButton(
-                      onPressed: () =>
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => const ProviderSetupScreen())),
-                      child: Text(context.tr('setup_profile')),
-                    ),
+                    action: Column(children: [
+                      FilledButton(
+                        onPressed: () =>
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => const ProviderSetupScreen())),
+                        child: Text(context.tr('setup_profile')),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: () =>
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentsScreen())),
+                        child: Text(context.tr('docs_title')),
+                      ),
+                    ]),
                   ),
                 )
               : LoadView<List<Json>>(
@@ -175,6 +182,7 @@ class _ProHeaderState extends State<_ProHeader> {
               Container(width: 40, height: 4, color: AppPalette.red), // filet rouge suisse
             ]),
           ),
+          const NotificationBell(color: Colors.white),
           if (available != null)
             Material(
               color: Colors.white.withValues(alpha: 0.12),
@@ -329,81 +337,6 @@ class _FeedCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Photo de l'artisan (vue par les clients sur ses devis) + bouton pour la changer.
-class _MyPhoto extends StatefulWidget {
-  const _MyPhoto();
-
-  @override
-  State<_MyPhoto> createState() => _MyPhotoState();
-}
-
-class _MyPhotoState extends State<_MyPhoto> {
-  bool _busy = false;
-
-  Future<void> _change() async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
-            title: Text(ctx.tr('photo_camera')),
-            onTap: () => Navigator.pop(ctx, ImageSource.camera),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined),
-            title: Text(ctx.tr('photo_gallery')),
-            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-          ),
-        ]),
-      ),
-    );
-    if (source == null || !mounted) return;
-    final picked = await ImagePicker().pickImage(
-      source: source,
-      maxWidth: 900,
-      imageQuality: 85,
-      preferredCameraDevice: CameraDevice.front,
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _busy = true);
-    final session = context.read<Session>();
-    final ok = await runAction(context, () async {
-      await context.api.upload('/api/auth/me/photo/', fileField: 'photo', file: File(picked.path));
-      await session.refreshUser();
-    });
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (ok) showInfo(context, context.tr('photo_saved'));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final session = context.watch<Session>();
-    final user = session.user ?? const {};
-    final p = AppPalette.current;
-    return Column(children: [
-      PersonAvatar(
-        name: '${user['full_name'] ?? ''}',
-        photoUrl: user['photo'] as String?,
-        size: 96,
-        verified: session.verificationStatus == 'approved',
-      ),
-      const SizedBox(height: 8),
-      _busy
-          ? const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator())
-          : TextButton.icon(
-              onPressed: _change,
-              icon: const Icon(Icons.add_a_photo_outlined),
-              label: Text(context.tr(user['photo'] == null ? 'photo_add' : 'photo_change')),
-            ),
-      Text(context.tr('photo_hint'),
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: p.muted)),
-    ]);
   }
 }
 
@@ -886,7 +819,7 @@ class _ProviderSetupScreenState extends State<ProviderSetupScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const _MyPhoto(),
+                const ProfilePhotoEditor(),
                 SectionTitle(context.tr('my_portfolio')),
                 const MyPortfolioEditor(),
                 const SizedBox(height: 8),
@@ -895,6 +828,12 @@ class _ProviderSetupScreenState extends State<ProviderSetupScreen> {
                   leading: const Icon(Icons.verified_user_outlined),
                   title: Text(context.tr('verification')),
                   trailing: StatusChip(status: _verification, prefix: 'vs'),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.badge_outlined),
+                  label: Text(context.tr('docs_title')),
+                  onPressed: () =>
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentsScreen())),
                 ),
                 SectionTitle(context.tr('my_categories', {'n': _categories.length})),
                 Wrap(spacing: 8, runSpacing: 4, children: [

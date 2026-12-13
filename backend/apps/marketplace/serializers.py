@@ -359,6 +359,7 @@ class ConversationSerializer(serializers.ModelSerializer):
         return {
             "id": other.id,
             "full_name": other.full_name,
+            "photo": self.context["request"].build_absolute_uri(other.photo.url) if other.photo else None,
             "business_name": profile.business_name if (profile and obj.provider_id == other.id) else "",
         }
 

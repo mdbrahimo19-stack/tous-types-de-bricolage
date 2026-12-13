@@ -26,6 +26,12 @@ class Push {
   static final _vibration = Int64List.fromList([0, 600, 300, 600, 300, 600]);
 
   static bool available = false;
+
+  /// Change à chaque notification reçue, application ouverte (la cloche se met à jour).
+  static final received = ValueNotifier<int>(0);
+
+  /// Vrai quand la personne vient de toucher une notification du téléphone : l'app ouvre la liste.
+  static final tapped = ValueNotifier<bool>(false);
   static String? _token;
   static ApiClient? _api;
   static final _local = FlutterLocalNotificationsPlugin();
@@ -48,6 +54,7 @@ class Push {
         android: AndroidInitializationSettings('@drawable/ic_stat_bricool'),
         iOS: DarwinInitializationSettings(),
       ),
+      onDidReceiveNotificationResponse: (_) => tapped.value = true,
     );
     final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.createNotificationChannel(AndroidNotificationChannel(
@@ -64,6 +71,7 @@ class Push {
 
     // app ouverte : Android n'affiche rien tout seul, on montre la notification nous-mêmes (avec le son)
     FirebaseMessaging.onMessage.listen((message) {
+      received.value++;
       final n = message.notification;
       if (n == null) return;
       _local.show(
@@ -85,6 +93,12 @@ class Push {
         ),
       );
     });
+
+    // notification touchée : app en arrière-plan, puis app fermée (sans faire attendre le démarrage)
+    FirebaseMessaging.onMessageOpenedApp.listen((_) => tapped.value = true);
+    FirebaseMessaging.instance.getInitialMessage().then((m) {
+      if (m != null) tapped.value = true;
+    }).catchError((Object e) => debugPrint('Notification de démarrage illisible : $e'));
 
     // jeton FCM classique (accepté par l'API HTTP v1 du serveur) ; la nouvelle API « onRegistered »
     // renvoie un autre identifiant, on la gardera pour plus tard

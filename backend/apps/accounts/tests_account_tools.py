@@ -17,7 +17,7 @@ from apps.accounts import privacy
 from apps.accounts.models import ContactMessage, FavoriteProvider, ProviderDocument, ProviderProfile, User
 from apps.catalog.models import Category
 from apps.locations.models import Commune, Wilaya
-from apps.marketplace.models import AuditLog, Notification, ServiceRequest
+from apps.marketplace.models import AuditLog, Conversation, Notification, ServiceRequest
 from apps.marketplace.notifications import notify
 
 TMP_PRIVATE = tempfile.mkdtemp()
@@ -280,3 +280,15 @@ class NotificationListTests(TestCase):
         user.save()
         row = api.get("/api/notifications/").data["results"][0]
         self.assertEqual((row["title"], row["body"]), ("New quote received", "Fuite cuisine"))
+
+        # lire la conversation marque aussi ses notifications « Nouveau message » comme lues
+        pro = make_pro("+213661000242", status="approved").user
+        conv = Conversation.objects.create(request=req, client=user, provider=pro)
+        other = APIClient()
+        other.force_authenticate(pro)
+        self.assertEqual(
+            other.post(f"/api/conversations/{conv.id}/messages/", {"body": "Bonjour"}, format="json").status_code, 201)
+        self.assertEqual(api.get("/api/notifications/unread_count/").data["unread"], 2)
+        api.get(f"/api/conversations/{conv.id}/messages/")
+        self.assertEqual(api.get("/api/notifications/unread_count/").data["unread"], 1)
+        self.assertIsNone(api.get("/api/conversations/").data["results"][0]["other_party"]["photo"])

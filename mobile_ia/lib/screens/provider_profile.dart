@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/avatar.dart';
 import '../widgets/common.dart';
 import '../widgets/portfolio.dart';
+import 'favorites.dart';
 
 /// Fiche de l'artisan, ouverte depuis un devis reçu (« Voir le profil »).
 /// Photo, badges de confiance, chiffres, présentation, métiers et avis des clients.
@@ -164,6 +165,13 @@ class _Header extends StatelessWidget {
           ]),
         ),
       ),
+      if (!context.session.asProvider && pro['id'] is int)
+        PositionedDirectional(
+          top: 4,
+          end: 8,
+          child: FavoriteButton(
+              providerId: pro['id'] as int, initial: pro['is_favorite'] == true, color: Colors.white),
+        ),
     ]);
   }
 }

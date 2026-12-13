@@ -11,7 +11,9 @@ import '../config.dart';
 import '../l10n.dart';
 import '../location.dart';
 import '../state/session.dart';
+import '../widgets/avatar.dart';
 import '../widgets/common.dart';
+import 'notifications.dart';
 
 // ==========================================================================
 //  Messagerie
@@ -39,51 +41,108 @@ String _partyName(Map? p) {
   return (business != null && business.isNotEmpty) ? business : '${p['full_name'] ?? ''}';
 }
 
-class ConversationsScreen extends StatelessWidget {
+class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key});
+
+  @override
+  State<ConversationsScreen> createState() => _ConversationsScreenState();
+}
+
+class _ConversationsScreenState extends State<ConversationsScreen> {
+  final _search = TextEditingController();
+  bool _unreadOnly = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  static num _unread(Json c) => (c['unread_count'] as num?) ?? 0;
+
+  bool _matches(Json c) {
+    if (_unreadOnly && _unread(c) == 0) return false;
+    final q = _search.text.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return '${_partyName(c['other_party'] as Map?)} ${c['request_title']}'.toLowerCase().contains(q);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('conversations'))),
+      appBar: AppBar(title: Text(context.tr('conversations')), actions: const [NotificationBell()]),
       body: LoadView<List<Json>>(
         load: () => context.api.listAll('/api/conversations/'),
         builder: (context, convs, reload) {
           if (convs.isEmpty) {
             return EmptyState(icon: Icons.chat_bubble_outline, text: context.tr('no_conversations'));
           }
-          return ListView.separated(
-            itemCount: convs.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final c = convs[i];
-              final last = c['last_message'] as Map?;
-              final unread = (c['unread_count'] as num?) ?? 0;
-              return ListTile(
-                leading: CircleAvatar(child: Text(_initial(_partyName(c['other_party'] as Map?)))),
-                title: Text(_partyName(c['other_party'] as Map?), style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(
-                  '${c['request_title']}\n${last == null ? '' : (last['type'] == 'photo' ? '📷' : last['body'])}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+          final shown = convs.where(_matches).toList();
+          return ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: context.tr('search_messages'),
+                  isDense: true,
                 ),
-                isThreeLine: true,
-                trailing: unread > 0
-                    ? Badge(label: Text('$unread'))
-                    : (c['is_locked'] == true ? const Icon(Icons.lock_outline, size: 18) : null),
-                onTap: () async {
-                  await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversation: c)));
-                  reload();
-                },
-              );
-            },
-          );
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(spacing: 8, children: [
+                ChoiceChip(
+                  label: Text(context.tr('filter_all')),
+                  selected: !_unreadOnly,
+                  onSelected: (_) => setState(() => _unreadOnly = false),
+                ),
+                ChoiceChip(
+                  label: Text('${context.tr('filter_unread')} (${convs.where((c) => _unread(c) > 0).length})'),
+                  selected: _unreadOnly,
+                  onSelected: (_) => setState(() => _unreadOnly = true),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 6),
+            if (shown.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(context.tr('no_match'), textAlign: TextAlign.center),
+              ),
+            for (final c in shown) ...[const Divider(height: 1), _tile(c, reload)],
+          ]);
         },
       ),
     );
   }
 
-  static String _initial(String s) => s.isEmpty ? '?' : s.characters.first.toUpperCase();
+  Widget _tile(Json c, Future<void> Function() reload) {
+    final party = c['other_party'] as Map?;
+    final name = _partyName(party);
+    final last = c['last_message'] as Map?;
+    final unread = _unread(c);
+    return ListTile(
+      leading: PersonAvatar(name: name, photoUrl: party?['photo'] as String?, size: 44),
+      title: Text(name, style: TextStyle(fontWeight: unread > 0 ? FontWeight.w800 : FontWeight.w600)),
+      subtitle: Text(
+        '${c['request_title']}\n${last == null ? '' : (last['type'] == 'photo' ? '📷' : last['body'])}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      isThreeLine: true,
+      trailing: unread > 0
+          ? Badge(label: Text('$unread'))
+          : (c['is_locked'] == true ? const Icon(Icons.lock_outline, size: 18) : null),
+      onTap: () async {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => ChatScreen(conversation: c)));
+        reload();
+      },
+    );
+  }
 }
 
 class ChatScreen extends StatefulWidget {

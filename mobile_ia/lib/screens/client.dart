@@ -14,6 +14,7 @@ import '../widgets/avatar.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/common.dart';
 import 'guide_video.dart';
+import 'notifications.dart';
 import 'provider_profile.dart';
 import 'shared.dart';
 
@@ -101,7 +102,9 @@ class ClientHomeScreen extends StatelessWidget {
                         style: text.headlineSmall?.copyWith(fontSize: 26, height: 1.12, color: p.ink)),
                   ]),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
+                NotificationBell(color: p.ink),
+                const SizedBox(width: 4),
                 IconButton.filled(
                   tooltip: context.tr('support_title'),
                   style: IconButton.styleFrom(
