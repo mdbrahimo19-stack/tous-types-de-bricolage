@@ -125,6 +125,103 @@ class AttendanceTests(TestCase):
         self.assertEqual(self._answer(mission_id, True).status_code, 200)
         self.assertEqual(self._answer(mission_id, False).status_code, 400)  # une seule réponse
 
+    # --- « Travail effectué ? » ----------------------------------------
+    def _work(self, mission_id, done, client=None):
+        return (client or self.cc).post(f"/api/missions/{mission_id}/work/", {"done": done}, format="json")
+
+    def _arrived(self, mission_id, *, hours_ago=1):
+        Mission.objects.filter(pk=mission_id).update(
+            arrived_at=timezone.now() - timedelta(hours=hours_ago), status="in_progress",
+        )
+
+    def _missions_count(self):
+        self.profile.refresh_from_db()
+        return self.profile.missions_count
+
+    def test_work_done_completes_the_mission(self):
+        mission_id = self._mission()
+        r = self._work(mission_id, True)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual((r.data["status"], r.data["client_says_done"]), ("completed", True))
+        self.assertEqual((r.data["work_open"], r.data["points_status"]), (False, "settled"))
+        self.assertEqual(ServiceRequest.objects.get(mission__id=mission_id).status, "completed")
+        self.assertEqual(self._missions_count(), 1)
+        self.assertEqual(self._work(mission_id, False).status_code, 400)  # une seule réponse
+
+    def test_work_not_done_cancels_and_alerts_admin_without_no_show(self):
+        mission_id = self._mission()
+        self._arrived(mission_id)
+        self.pc.post(f"/api/missions/{mission_id}/complete/")  # l'artisan se dit terminé
+        self.assertEqual(self._missions_count(), 1)
+        r = self._work(mission_id, False)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual((r.data["status"], r.data["client_says_done"]), ("cancelled", False))
+        self.assertEqual(self._missions_count(), 0)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("pas effectué", mail.outbox[0].body)
+        self.assertFalse(Notification.objects.filter(recipient=self.prov_user, type="no_show_reported").exists())
+        self.assertEqual(PointsAccount.objects.get(provider=self.profile).free_points, 75)  # pas rendus
+
+    def test_work_rules(self):
+        mission_id = self._mission(hours_ago=-24)
+        self.assertEqual(self._work(mission_id, True).status_code, 400)  # rendez-vous demain
+        Mission.objects.filter(pk=mission_id).update(scheduled_at=timezone.now() - timedelta(hours=2))
+        self.assertEqual(self._work(mission_id, True, client=self.pc).status_code, 403)
+        self.assertEqual(self._work(mission_id, "oui").status_code, 400)
+
+    def test_silence_means_done_after_the_delay(self):
+        mission_id = self._mission()
+        self._arrived(mission_id)
+        self.pc.post(f"/api/missions/{mission_id}/complete/")
+        self._ask()
+        self.assertEqual(self._questions(), 0)  # déjà demandé à la clôture
+        self.assertIsNone(Mission.objects.get(pk=mission_id).work_auto_confirmed_at)  # trop tôt
+        Mission.objects.filter(pk=mission_id).update(attendance_asked_at=timezone.now() - timedelta(hours=49))
+        self._ask()
+        mission = Mission.objects.get(pk=mission_id)
+        self.assertEqual((mission.status, mission.client_says_done), ("completed", None))
+        self.assertIsNotNone(mission.work_auto_confirmed_at)
+        self.assertEqual(self._work(mission_id, False).status_code, 400)  # délai passé
+        # l'avis reste possible
+        r = self.cc.post(f"/api/missions/{mission_id}/review/", {"rating": 2, "comment": "moyen"}, format="json")
+        self.assertEqual(r.status_code, 201, r.content)
+        self._ask()
+        self.assertEqual(Notification.objects.filter(recipient=self.client_user, type="work_auto_confirmed").count(), 1)
+
+    def test_silence_without_gps_arrival_does_not_raise_reputation(self):
+        mission_id = self._mission(hours_ago=60)
+        self._ask()
+        self.assertEqual(Mission.objects.get(pk=mission_id).status, "planned")  # la question part d'abord
+        Mission.objects.filter(pk=mission_id).update(attendance_asked_at=timezone.now() - timedelta(hours=49))
+        self._ask()
+        self.assertEqual(Mission.objects.get(pk=mission_id).status, "completed")
+        self.assertEqual(self._missions_count(), 0)
+
+    def test_new_appointment_restarts_the_delay(self):
+        mission_id = self._mission()
+        Mission.objects.filter(pk=mission_id).update(attendance_asked_at=timezone.now() - timedelta(hours=49))
+        when = (timezone.now() + timedelta(days=1)).isoformat()
+        self.cc.post(f"/api/missions/{mission_id}/schedule/", {"scheduled_at": when}, format="json")
+        self._ask()
+        self.assertEqual(Mission.objects.get(pk=mission_id).status, "planned")
+
+    def test_long_job_is_asked_a_day_after_arrival(self):
+        mission_id = self._mission()
+        self._arrived(mission_id, hours_ago=3)
+        self._ask()
+        self.assertEqual(self._questions(), 0)
+        self._arrived(mission_id, hours_ago=25)
+        self._ask()
+        self.assertEqual(self._questions(), 1)
+
+    def test_paid_mission_is_not_questioned(self):
+        mission_id = self._mission()
+        self._arrived(mission_id)
+        self.pc.post(f"/api/missions/{mission_id}/complete/")
+        r = self.cc.post(f"/api/missions/{mission_id}/pay/")
+        self.assertFalse(r.data["work_open"])
+        self.assertEqual(self._work(mission_id, False).status_code, 400)
+
     def test_no_answer_after_gps_arrival(self):
         mission_id = self._mission()
         Mission.objects.filter(pk=mission_id).update(arrived_at=timezone.now(), status="in_progress")

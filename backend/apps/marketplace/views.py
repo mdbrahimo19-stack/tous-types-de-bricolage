@@ -579,7 +579,12 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         mission.confirmed_by_client = self._is_client(mission)
         mission.confirmed_by_provider = self._is_provider(mission)
         mission.status = Mission.Status.PLANNED
-        mission.save(update_fields=["scheduled_at", "confirmed_by_client", "confirmed_by_provider", "status", "updated_at"])
+        # nouveau rendez-vous : la question au client sera reposée après cette date
+        mission.attendance_asked_at = mission.client_says_came = mission.client_answered_at = None
+        mission.save(update_fields=[
+            "scheduled_at", "confirmed_by_client", "confirmed_by_provider", "status",
+            "attendance_asked_at", "client_says_came", "client_answered_at", "updated_at",
+        ])
         other = mission.provider if self._is_client(mission) else mission.request.client
         notify(other, "mission_scheduled", "Proposition de rendez-vous",
                f"Créneau proposé pour « {mission.request.title} ».",
@@ -618,7 +623,10 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         mission.arrival_distance_m = meters
         mission.status = Mission.Status.IN_PROGRESS
         mission.started_at = now
-        mission.save(update_fields=["arrived_at", "arrival_distance_m", "status", "started_at", "updated_at"])
+        mission.attendance_asked_at = None  # arrivé en retard : on redemande après le travail
+        mission.save(update_fields=[
+            "arrived_at", "arrival_distance_m", "status", "started_at", "attendance_asked_at", "updated_at",
+        ])
         self._set_request_status(mission, ServiceRequest.Status.IN_PROGRESS)
         notify(mission.request.client, "mission_started", "Votre artisan est arrivé",
                f"Il est sur place pour « {mission.request.title} ».", data={"mission_id": mission.id})
@@ -644,6 +652,19 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         if not isinstance(came, bool):
             raise ValidationError({"came": "Répondez par oui ou non."})
         if attendance.record_answer(mission, came) is None:
+            raise ValidationError("Cette question n'est pas (ou plus) ouverte pour cette mission.")
+        return self._reply(mission)
+
+    @action(detail=True, methods=["post"])
+    def work(self, request, pk=None):
+        """Le client répond à « Travail effectué ? » ({"done": true|false})."""
+        mission = self.get_object()
+        if not self._is_client(mission):
+            raise PermissionDenied("Seul le client répond à cette question.")
+        done = request.data.get("done")
+        if not isinstance(done, bool):
+            raise ValidationError({"done": "Répondez par oui ou non."})
+        if attendance.record_work(mission, done) is None:
             raise ValidationError("Cette question n'est pas (ou plus) ouverte pour cette mission.")
         return self._reply(mission)
 
@@ -705,12 +726,13 @@ class MissionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
         if mission.status != Mission.Status.IN_PROGRESS:
             raise ValidationError("La mission n'est pas en cours.")
         mission.status = Mission.Status.COMPLETED
-        mission.ended_at = timezone.now()
-        mission.save(update_fields=["status", "ended_at", "updated_at"])
+        mission.ended_at = mission.attendance_asked_at = timezone.now()
+        mission.save(update_fields=["status", "ended_at", "attendance_asked_at", "updated_at"])
         self._set_request_status(mission, ServiceRequest.Status.COMPLETED)
         recompute_provider_reputation(mission.provider)
-        notify(mission.request.client, "mission_completed", "Intervention terminée",
-               f"« {mission.request.title} » est terminée. Confirmez le paiement puis laissez un avis.",
+        notify(mission.request.client, "mission_completed", "Le travail est-il effectué ?",
+               f"L'artisan dit avoir terminé « {mission.request.title[:60]} ». Répondez par effectué ou non "
+               f"effectué. Sans réponse sous {settings.WORK_AUTO_CONFIRM_HOURS} h, il sera considéré comme effectué.",
                data={"mission_id": mission.id})
         return self._reply(mission)
 

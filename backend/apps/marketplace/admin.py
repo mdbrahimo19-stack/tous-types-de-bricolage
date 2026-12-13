@@ -87,10 +87,10 @@ class MissionPhotoInline(admin.TabularInline):
 class MissionAdmin(admin.ModelAdmin):
     list_display = (
         "id", "request", "provider", "status", "scheduled_at", "arrived_at", "client_says_came",
-        "amount_due", "paid_at",
+        "client_says_done", "work_auto_confirmed_at", "amount_due", "paid_at",
     )
     # « Selon le client, l'artisan est venu : Non » = absences signalées à vérifier
-    list_filter = ("status", "client_says_came", "payment_method")
+    list_filter = ("status", "client_says_came", "client_says_done", "payment_method")
     search_fields = ("request__title", "provider__phone", "provider__full_name")
     autocomplete_fields = ("request", "quote", "provider")
     inlines = [MissionPhotoInline]

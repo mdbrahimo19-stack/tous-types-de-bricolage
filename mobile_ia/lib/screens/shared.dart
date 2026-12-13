@@ -476,14 +476,10 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
               .where((s) => s != null && '$s'.isNotEmpty)
               .join(', ');
 
-          // « L'artisan est-il venu ? » : après l'heure du rendez-vous, sans arrivée confirmée par GPS
-          final scheduledAt = DateTime.tryParse('${m['scheduled_at'] ?? ''}');
-          final askAttendance = !isProvider &&
-              schedulable &&
-              m['arrived_at'] == null &&
-              m['client_says_came'] == null &&
-              scheduledAt != null &&
-              DateTime.now().isAfter(scheduledAt);
+          // « Travail effectué ? » : le serveur dit quand la question est ouverte
+          final askWork = !isProvider && m['work_open'] == true;
+          // « pas venu » : seulement sans arrivée confirmée par GPS
+          final canSayNoShow = schedulable && m['arrived_at'] == null && m['client_says_came'] == null;
 
           final actions = <Widget>[
             if (schedulable && m['scheduled_at'] != null && !confirmedByMe)
@@ -580,32 +576,51 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
                     label: Text(context.tr('contest_absence')),
                   ),
                 ),
-              if (askAttendance)
+              if (askWork)
                 Card(
-                  key: const Key('attendance_question'),
+                  key: const Key('work_question'),
                   margin: const EdgeInsets.only(top: 12),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(context.tr('attendance_q'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(context.tr('work_q'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      if (m['work_deadline'] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(context.tr('work_deadline', {'t': formatDate(context, m['work_deadline'])}),
+                              key: const Key('work_deadline'), style: Theme.of(context).textTheme.bodySmall),
+                        ),
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         FilledButton(
-                          key: const Key('attendance_yes'),
-                          onPressed: () => _do('attendance', body: {'came': true}),
-                          child: Text(context.tr('attendance_yes')),
+                          key: const Key('work_yes'),
+                          onPressed: () => _do('work', body: {'done': true}),
+                          child: Text(context.tr('work_yes')),
                         ),
                         OutlinedButton(
-                          key: const Key('attendance_no'),
-                          onPressed: () => _do('attendance', body: {'came': false}, confirmKey: 'attendance_no_confirm'),
-                          child: Text(context.tr('attendance_no')),
+                          key: const Key('work_no'),
+                          onPressed: () => _do('work', body: {'done': false}, confirmKey: 'work_no_confirm'),
+                          child: Text(context.tr('work_no')),
                         ),
+                        if (canSayNoShow)
+                          OutlinedButton(
+                            key: const Key('attendance_no'),
+                            onPressed: () => _do('attendance', body: {'came': false}, confirmKey: 'attendance_no_confirm'),
+                            child: Text(context.tr('attendance_no')),
+                          ),
                       ]),
                     ]),
                   ),
                 ),
-              if (!isProvider && m['client_says_came'] == true && m['arrived_at'] == null)
-                Text(context.tr('attendance_yes_done'), style: Theme.of(context).textTheme.bodySmall),
+              if (m['client_says_done'] == true)
+                Text(context.tr('work_yes_done'),
+                    key: const Key('work_yes_done'), style: const TextStyle(color: Colors.green)),
+              if (m['client_says_done'] == false)
+                Text(context.tr(isProvider ? 'work_no_done_pro' : 'work_no_done'),
+                    key: const Key('work_no_done'), style: const TextStyle(color: Colors.orange)),
+              if (m['work_auto_confirmed_at'] != null)
+                Text(context.tr('work_auto_done'),
+                    key: const Key('work_auto_done'), style: const TextStyle(color: Colors.green)),
               if (m['client_says_came'] == false)
                 Text(context.tr(isProvider ? 'attendance_no_done_pro' : 'attendance_no_done'),
                     key: const Key('attendance_no_done'), style: const TextStyle(color: Colors.orange)),

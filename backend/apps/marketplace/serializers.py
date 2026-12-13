@@ -9,6 +9,7 @@ from apps.catalog.serializers import CategoryBriefSerializer
 from apps.locations.geo import haversine_km
 from apps.locations.models import Commune, Wilaya
 
+from . import attendance
 from .models import (
     Conversation,
     Message,
@@ -243,6 +244,8 @@ class MissionSerializer(serializers.ModelSerializer):
     request_detail = serializers.SerializerMethodField()
     client_contact = serializers.SerializerMethodField()
     provider_contact = serializers.SerializerMethodField()
+    work_open = serializers.SerializerMethodField()
+    work_deadline = serializers.SerializerMethodField()
 
     class Meta:
         model = Mission
@@ -253,8 +256,15 @@ class MissionSerializer(serializers.ModelSerializer):
             "client_contact", "provider_contact", "created_at",
             "arrived_at", "arrival_distance_m", "client_absent_at", "points_status", "points_deadline",
             "client_says_came", "client_answered_at", "absence_contested_at",
+            "client_says_done", "work_auto_confirmed_at", "work_open", "work_deadline",
         )
         read_only_fields = fields
+
+    def get_work_open(self, obj):
+        return attendance.work_open(obj)
+
+    def get_work_deadline(self, obj):
+        return attendance.work_deadline(obj)
 
     def get_request_detail(self, obj):
         r = obj.request

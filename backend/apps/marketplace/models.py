@@ -187,6 +187,11 @@ class Mission(models.Model):
     client_says_came = models.BooleanField(_("selon le client, l'artisan est venu"), null=True, blank=True)
     client_answered_at = models.DateTimeField(_("réponse du client le"), null=True, blank=True)
     absence_contested_at = models.DateTimeField(_("absence contestée par le client le"), null=True, blank=True)
+    # « Travail effectué ? » (sans réponse du client, considéré comme effectué)
+    client_says_done = models.BooleanField(_("selon le client, travail effectué"), null=True, blank=True)
+    work_auto_confirmed_at = models.DateTimeField(
+        _("considéré effectué (client sans réponse) le"), null=True, blank=True
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -201,7 +206,8 @@ class Mission(models.Model):
         """reserved (encore remboursables) · settled (définitifs) · refunded (rendus)."""
         if self.points_refunded_at:
             return "refunded"
-        if self.arrived_at or self.status == self.Status.CANCELLED or timezone.now() > self.points_deadline:
+        over = (self.Status.COMPLETED, self.Status.PAID, self.Status.CANCELLED)
+        if self.arrived_at or self.status in over or timezone.now() > self.points_deadline:
             return "settled"
         return "reserved"
 
@@ -373,6 +379,7 @@ class SuspiciousEvent(models.Model):
 
     class Kind(models.TextChoices):
         NO_SHOW = "no_show", _("Artisan absent selon le client")
+        WORK_NOT_DONE = "work_not_done", _("Travail non effectué selon le client")
         REFUND_LIMIT = "refund_limit", _("Trop de points rendus ce mois-ci")
         SAME_PAIR = "same_pair", _("Annulations répétées entre les mêmes personnes")
         ABSENCE_CONTESTED = "absence_contested", _("« Client absent » contesté par le client")

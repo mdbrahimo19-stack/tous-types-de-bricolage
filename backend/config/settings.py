@@ -201,6 +201,11 @@ ARRIVAL_SETTLE_HOURS = int(os.environ.get("ARRIVAL_SETTLE_HOURS", 48))
 # (remis « en attente » de vérification) jusqu'à la décision de l'administrateur.
 ATTENDANCE_ASK_AFTER_MINUTES = int(os.environ.get("ATTENDANCE_ASK_AFTER_MINUTES", 60))
 NO_SHOW_SUSPEND_AT = int(os.environ.get("NO_SHOW_SUSPEND_AT", 3))
+# « Travail effectué ? » : si l'artisan est sur place sans clôturer, la question part
+# WORK_ASK_AFTER_HOURS après son arrivée. Sans réponse du client WORK_AUTO_CONFIRM_HOURS après
+# la question, le travail est considéré comme effectué.
+WORK_ASK_AFTER_HOURS = int(os.environ.get("WORK_ASK_AFTER_HOURS", 24))
+WORK_AUTO_CONFIRM_HOURS = int(os.environ.get("WORK_AUTO_CONFIRM_HOURS", 48))
 # Anti-complicité : au plus REFUNDS_PER_MONTH remboursements de points par artisan sur 30 jours,
 # aucun remboursement si le même client a déjà annulé avec le même artisan. « Client absent »
 # contestable par le client pendant CONTEST_ABSENCE_HOURS heures. Un avis est mis de côté si la

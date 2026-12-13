@@ -25,6 +25,9 @@ class _FakeApi extends ApiClient {
   final posts = <String, Object?>{};
   bool arrived = false;
   bool? clientSaysCame;
+  bool? clientSaysDone;
+
+  bool get _workOpen => scheduledIn.isNegative && !clientAbsent && clientSaysCame == null && clientSaysDone == null;
 
   @override
   Future<dynamic> get(String path, {Map<String, String>? query, Duration? timeout}) async => {
@@ -33,6 +36,9 @@ class _FakeApi extends ApiClient {
         'status': arrived ? 'in_progress' : (clientSaysCame == false || clientAbsent ? 'cancelled' : 'planned'),
         'scheduled_at': DateTime.now().add(scheduledIn).toUtc().toIso8601String(),
         'client_says_came': clientSaysCame,
+        'client_says_done': clientSaysDone,
+        'work_open': _workOpen,
+        'work_deadline': _workOpen ? DateTime.now().add(const Duration(hours: 47)).toUtc().toIso8601String() : null,
         'confirmed_by_client': true,
         'confirmed_by_provider': true,
         'amount_due': '4000.00',
@@ -55,6 +61,7 @@ class _FakeApi extends ApiClient {
       arrived = true;
     }
     if (path.endsWith('/attendance/')) clientSaysCame = (body as Map)['came'] as bool;
+    if (path.endsWith('/work/')) clientSaysDone = (body as Map)['done'] as bool;
     if (path.endsWith('/contest-absence/')) contested = true;
     return {};
   }
@@ -110,13 +117,45 @@ void main() {
 
   testWidgets('client : rendez-vous demain, pas encore de question', (tester) async {
     await _open(tester, _FakeApi(), phone: '+213661777888');
-    expect(find.byKey(const Key('attendance_question')), findsNothing);
+    expect(find.byKey(const Key('work_question')), findsNothing);
     expect(find.byKey(const Key('mission_arrive')), findsNothing);
   });
 
-  testWidgets('client : « L\'artisan est-il venu ? » → Non, après confirmation', (tester) async {
+  testWidgets('client : « Travail effectué »', (tester) async {
     final api = await _open(tester, _FakeApi(scheduledIn: const Duration(hours: -2)), phone: '+213661777888');
-    expect(find.byKey(const Key('attendance_question')), findsOneWidget);
+    expect(find.byKey(const Key('work_question')), findsOneWidget);
+    expect(find.byKey(const Key('work_deadline')), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('work_yes')));
+    await tester.tap(find.byKey(const Key('work_yes')));
+    await tester.pumpAndSettle();
+
+    expect(api.posts['/api/missions/7/work/'], {'done': true});
+    expect(find.byKey(const Key('work_yes_done')), findsOneWidget);
+    expect(find.byKey(const Key('work_question')), findsNothing);
+  });
+
+  testWidgets('client : « Travail non effectué », après confirmation', (tester) async {
+    final api = await _open(tester, _FakeApi(scheduledIn: const Duration(hours: -2)), phone: '+213661777888');
+    await tester.ensureVisible(find.byKey(const Key('work_no')));
+    await tester.tap(find.byKey(const Key('work_no')));
+    await tester.pumpAndSettle();
+    expect(api.posts, isEmpty); // rien n'est envoyé avant la confirmation
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    await tester.pumpAndSettle();
+
+    expect(api.posts['/api/missions/7/work/'], {'done': false});
+    expect(find.byKey(const Key('work_no_done')), findsOneWidget);
+  });
+
+  testWidgets('artisan : pas de question « travail effectué »', (tester) async {
+    await _open(tester, _FakeApi(scheduledIn: const Duration(hours: -2)));
+    expect(find.byKey(const Key('work_question')), findsNothing);
+  });
+
+  testWidgets('client : « L\'artisan n\'est pas venu », après confirmation', (tester) async {
+    final api = await _open(tester, _FakeApi(scheduledIn: const Duration(hours: -2)), phone: '+213661777888');
+    expect(find.byKey(const Key('work_question')), findsOneWidget);
 
     await tester.scrollUntilVisible(find.byKey(const Key('attendance_no')), 200);
     await tester.tap(find.byKey(const Key('attendance_no')));
@@ -127,7 +166,7 @@ void main() {
 
     expect(api.posts['/api/missions/7/attendance/'], {'came': false});
     expect(find.byKey(const Key('attendance_no_done')), findsOneWidget);
-    expect(find.byKey(const Key('attendance_question')), findsNothing);
+    expect(find.byKey(const Key('work_question')), findsNothing);
   });
 
   testWidgets('client : contester un faux « client absent »', (tester) async {
