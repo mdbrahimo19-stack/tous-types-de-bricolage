@@ -95,18 +95,57 @@ class CommuneGeoTests(TestCase):
         oran = Commune.objects.get(name_fr="Oran")
         self.assertEqual(self._register(commune=oran.id).status_code, 400)
 
-    def test_load_commune_geo_command(self):
-        Commune.objects.filter(pk=self.kouba.pk).update(postal_code="", latitude=None, longitude=None)
+    def test_search_ignores_accents_and_puts_best_match_first(self):
+        alger = Wilaya.objects.get(code="16")
+        for name in ("Aïn M'lila", "Sidi Oran", "Oranaise", "Oran Ville"):
+            Commune.objects.create(wilaya=alger, name_fr=name)
+        Commune.objects.create(wilaya=alger, name_fr="Oran")
+        names = lambda term: [  # noqa: E731
+            c["name_fr"] for c in self.api.get("/api/communes/", {"search": term}).data["results"]]
+        self.assertEqual(names("ain mlila"), ["Aïn M'lila"])
+        self.assertEqual(names("oran"), ["Oran", "Oran Ville", "Oranaise", "Sidi Oran"])
+        self.assertEqual(names("!!"), [])
+
+    def test_nearest_in_the_sahara_accepts_long_distances(self):
+        tam = Wilaya.objects.create(code="11", name_fr="Tamanrasset", is_active=True)
+        Commune.objects.create(wilaya=tam, name_fr="Tamanrasset",
+                               latitude=Decimal("22.788821"), longitude=Decimal("5.522780"))
+        near = self.api.get("/api/communes/nearest/", {"lat": "23.6", "lng": "5.5"})  # ~90 km
+        self.assertEqual((near.status_code, near.data["name_fr"]), (200, "Tamanrasset"))
+        self.assertEqual(
+            self.api.get("/api/communes/nearest/", {"lat": "25.5", "lng": "5.5"}).status_code, 404)
+
+
+class LoadCommunesTests(TestCase):
+    """Chargement des 69 wilayas et 1 541 communes."""
+
+    def _load(self):
         call_command("load_commune_geo", stdout=StringIO())
-        self.kouba.refresh_from_db()
-        self.assertEqual(self.kouba.postal_code, "16050")
-        self.assertIsNotNone(self.kouba.latitude)
-        self.assertEqual(self.kouba.name_ar, "القبة")  # nom arabe ajouté car vide
-        # communes d'Alger absentes de la liste de départ : créées, sans doublon si relancé
-        hydra = Commune.objects.get(wilaya__code="16", name_fr="Hydra")
-        self.assertEqual(hydra.name_ar, "حيدرة")
-        call_command("load_commune_geo", stdout=StringIO())
-        self.assertEqual(Commune.objects.filter(name_fr="Hydra").count(), 1)
-        self.assertEqual(Commune.objects.filter(name_fr="Ouled Fayet").count(), 1)
-        # wilaya absente de la base : rien n'est créé
-        self.assertFalse(Commune.objects.filter(wilaya__code="05").exists())
+
+    def test_empty_database_gets_the_whole_country(self):
+        self._load()
+        self.assertEqual(Wilaya.objects.filter(is_active=True).count(), 69)
+        self.assertEqual(Commune.objects.count(), 1541)
+        self.assertFalse(Commune.objects.filter(latitude=None).exists())
+        self.assertFalse(Commune.objects.filter(name_ar="").exists())
+        self.assertFalse(Wilaya.objects.filter(communes=None).exists())
+        self.assertEqual(Commune.objects.filter(wilaya__code="16").count(), 57)
+        self.assertEqual(Commune.objects.get(code_ons=542).wilaya.name_fr, "Barika")
+        self._load()  # relancé : aucun doublon
+        self.assertEqual((Wilaya.objects.count(), Commune.objects.count()), (69, 1541))
+
+    def test_existing_data_is_kept(self):
+        batna = Wilaya.objects.create(code="05", name_fr="Batna", is_active=False)
+        barika = Commune.objects.create(wilaya=batna, name_fr="Barika", name_ar="اسم خاص")
+        unused = Commune.objects.create(wilaya=batna, name_fr="Nara")
+        used = Commune.objects.create(wilaya=batna, name_fr="Amentane")
+        user = User.objects.create_user(phone="+213661234511", phone_verified=True)
+        ClientProfile.objects.create(user=user, commune=used)
+        self._load()
+        barika.refresh_from_db()
+        # même commune, rattachée à sa nouvelle wilaya ; le nom arabe déjà saisi reste
+        self.assertEqual((barika.wilaya.code, barika.code_ons, barika.name_ar), ("60", 542, "اسم خاص"))
+        batna.refresh_from_db()
+        self.assertFalse(batna.is_active)  # fermée par l'administrateur : le reste
+        self.assertFalse(Commune.objects.filter(pk=unused.pk).exists())
+        self.assertTrue(Commune.objects.filter(pk=used.pk).exists())  # utilisée : gardée

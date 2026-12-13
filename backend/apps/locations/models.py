@@ -1,6 +1,15 @@
+import re
+import unicodedata
+
 from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+
+
+def search_key(text):
+    """« Aïn M'lila » -> « ainmlila » : minuscules, sans accents, espaces ni ponctuation."""
+    plain = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "", plain.lower())
 
 
 class Wilaya(models.Model):
@@ -22,7 +31,11 @@ class Commune(models.Model):
     wilaya = models.ForeignKey(Wilaya, on_delete=models.CASCADE, related_name="communes")
     name_fr = models.CharField(_("nom (FR)"), max_length=100)
     name_ar = models.CharField(_("nom (AR)"), max_length=100, blank=True)
-    # code postal et centre GPS (source : GeoNames, CC BY 4.0) — trouver la commune depuis le GPS
+    # code officiel de la commune (ONS) : ne change pas si la commune change de nom ou de wilaya
+    code_ons = models.PositiveIntegerField(_("code ONS"), null=True, blank=True, unique=True)
+    # nom sans accents ni espaces, pour la recherche (« setif » trouve « Sétif »)
+    search_key = models.CharField(max_length=100, blank=True, db_index=True, editable=False)
+    # code postal et centre GPS (sources : data/SOURCES.md) — trouver la commune depuis le GPS
     postal_code = models.CharField(_("code postal"), max_length=5, blank=True, db_index=True)
     latitude = models.DecimalField(_("latitude (centre)"), max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(_("longitude (centre)"), max_digits=9, decimal_places=6, null=True, blank=True)
@@ -37,6 +50,10 @@ class Commune(models.Model):
 
     def __str__(self):
         return f"{self.name_fr} ({self.wilaya.code})"
+
+    def save(self, *args, **kwargs):
+        self.search_key = search_key(self.name_fr)
+        super().save(*args, **kwargs)
 
 
 class Address(models.Model):

@@ -18,7 +18,7 @@ pip install -r requirements.txt
 copy .env.example .env            # cp .env.example .env  (Linux/mac)
 
 python manage.py migrate
-python manage.py seed_base        # 10 catégories + wilaya d'Alger + communes
+python manage.py seed_base        # catégories + les 69 wilayas et 1 541 communes
 python manage.py createsuperuser --phone +213770000000
 python manage.py runserver
 ```
