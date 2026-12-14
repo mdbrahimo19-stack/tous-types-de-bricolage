@@ -36,6 +36,35 @@ class _PointsScreenState extends State<PointsScreen> {
   }
 }
 
+/// Compte BaridiMob de BRICOOL (RIP et titulaire) avec le bouton « Copier ».
+class _PayAccount extends StatelessWidget {
+  const _PayAccount({required this.p});
+
+  final Json p;
+
+  @override
+  Widget build(BuildContext context) {
+    final bm = (p['baridimob'] as Map?) ?? const {};
+    final rip = '${bm['rip'] ?? ''}';
+    final name = '${bm['name'] ?? ''}';
+    if (rip.isEmpty) return const SizedBox.shrink();
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: SelectableText(rip, textDirection: TextDirection.ltr,
+          style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
+      subtitle: name.isNotEmpty ? Text(name) : null,
+      trailing: IconButton(
+        icon: const Icon(Icons.copy),
+        tooltip: context.tr('copy'),
+        onPressed: () {
+          Clipboard.setData(ClipboardData(text: rip));
+          showInfo(context, context.tr('copied'));
+        },
+      ),
+    );
+  }
+}
+
 class _PointsBody extends StatelessWidget {
   const _PointsBody({required this.p, required this.reload});
 
@@ -124,6 +153,19 @@ class _PointsBody extends StatelessWidget {
           ],
           _PayCard(p: p, onSent: reload),
         ],
+        // rien à payer, ou paiement en vérification : le compte reste visible, sans formulaire d'envoi
+        if ((pending != null || due <= 0) && '${(p['baridimob'] as Map?)?['rip'] ?? ''}'.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(context.tr('pay_account_title'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                _PayAccount(p: p),
+                Text(context.tr(pending != null ? 'pay_account_pending' : 'pay_account_nothing')),
+              ]),
+            ),
+          ),
         if (history.isNotEmpty) ...[
           SectionTitle(context.tr('points_history')),
           for (final e in history)
@@ -323,9 +365,6 @@ class _PayCardState extends State<_PayCard> {
 
   @override
   Widget build(BuildContext context) {
-    final bm = (widget.p['baridimob'] as Map?) ?? const {};
-    final rip = '${bm['rip'] ?? ''}';
-    final name = '${bm['name'] ?? ''}';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -334,21 +373,7 @@ class _PayCardState extends State<_PayCard> {
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 8),
           Text(context.tr('pay_step1', {'amount': money(context, widget.p['amount_due_da'])})),
-          if (rip.isNotEmpty)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: SelectableText(rip, textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
-              subtitle: name.isNotEmpty ? Text(name) : null,
-              trailing: IconButton(
-                icon: const Icon(Icons.copy),
-                tooltip: context.tr('copy'),
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: rip));
-                  showInfo(context, context.tr('copied'));
-                },
-              ),
-            ),
+          _PayAccount(p: widget.p),
           Text(context.tr('pay_step2')),
           const SizedBox(height: 4),
           Text(context.tr('pay_step3')),
