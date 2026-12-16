@@ -119,7 +119,8 @@ class VerificationDocumentTests(TestCase):
         resp = admin_browser().get(url)
         self.assertEqual(resp.status_code, 200)
         self.assertIn("no-store", resp["Cache-Control"])
-        resp.close()
+        # lire jusqu'au bout plutôt que resp.close(), qui ferme la connexion PostgreSQL du test
+        self.assertTrue(b"".join(resp.streaming_content))
         self.assertEqual(AuditLog.objects.filter(action="document_opened").count(), 1)
 
     def test_admin_decides_on_the_artisan_page(self):

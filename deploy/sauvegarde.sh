@@ -11,10 +11,9 @@ DEST=/root/sauvegardes-ttb
 STAMP=$(date +%Y-%m-%d_%H%M)
 mkdir -p "$DEST"
 
-# shellcheck disable=SC1091
-. ./.env
-
-docker compose exec -T db pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom > "$DEST/base_$STAMP.dump"
+# Nom de la base et utilisateur : lus dans le conteneur. Ne pas charger .env ici : une valeur avec
+# un espace (LEGAL_NAME=Prénom Nom) y serait prise pour une commande et arrêterait la sauvegarde.
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$DEST/base_$STAMP.dump"
 docker compose exec -T web tar czf - -C /app media > "$DEST/photos_$STAMP.tar.gz"
 
 # garder les 14 plus récentes de chaque type
