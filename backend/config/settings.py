@@ -245,7 +245,7 @@ PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 
 # --- Protection des données (loi 18-07 modifiée par la loi 25-11) ---------------
 # Changer la version oblige chaque utilisateur à relire et accepter la politique.
-PRIVACY_POLICY_VERSION = os.environ.get("PRIVACY_POLICY_VERSION", "2026-12-13-3")
+PRIVACY_POLICY_VERSION = os.environ.get("PRIVACY_POLICY_VERSION", "2026-12-18")
 # conditions d'utilisation pour les professionnels : changer la date oblige chaque pro à relire et accepter
 PRO_TERMS_VERSION = os.environ.get("PRO_TERMS_VERSION", "2026-12-13")
 # conditions d'utilisation pour les clients : obligatoires pour publier une demande

@@ -476,20 +476,32 @@ def privacy_policy(request):
     ai_abroad = bool(getattr(settings, "AI_ENABLED", False))
     if ai_abroad:
         transfer = (
-            "L'assistant intelligent (aide à décrire une demande, estimation de prix, aide) transmet les textes "
-            "que vous lui écrivez à un prestataire d'intelligence artificielle situé hors d'Algérie. Ce transfert "
-            "n'est effectué qu'avec l'autorisation préalable de l'ANPDP. N'écrivez pas d'informations sensibles "
-            "à l'assistant. Les autres données restent traitées en Algérie."
+            "Intelligence artificielle. Nous utilisons un prestataire d'intelligence artificielle situé hors "
+            "d'Algérie (Anthropic, aux États-Unis) pour deux usages : l'assistant intelligent (aide à décrire une "
+            "demande, estimation de prix, aide), qui reçoit les textes que vous lui écrivez ; et le contrôle "
+            "automatique des messages échangés entre clients et artisans et des avis, pour repérer les insultes, "
+            "les arnaques et les faux avis. Seul le texte est envoyé, sans votre nom ni votre compte ; il contient "
+            "ce que vous avez écrit, par exemple un numéro si vous en écrivez un. Ce transfert n'est effectué "
+            "qu'avec l'autorisation préalable de l'ANPDP. N'écrivez pas d'informations sensibles dans vos messages "
+            "ni à l'assistant. Les autres données restent traitées en Algérie."
         )
         transfer_ar = (
-            "يرسل المساعد الذكي النصوص التي تكتبها له إلى مزوّد ذكاء اصطناعي خارج الجزائر، ولا يتم ذلك إلا بترخيص "
-            "مسبق من السلطة الوطنية. لا تكتب معلومات حساسة للمساعد. تبقى بقية المعطيات معالجة في الجزائر."
+            "الذكاء الاصطناعي. نستعمل مزوّد ذكاء اصطناعي يقع خارج الجزائر (Anthropic، في الولايات المتحدة) "
+            "لاستعمالين: المساعد الذكي (المساعدة في وصف الطلب، تقدير السعر، المساعدة)، الذي يتلقى النصوص التي "
+            "تكتبها له؛ والمراقبة الآلية للرسائل المتبادلة بين الزبائن والحرفيين وللتقييمات، لكشف الشتائم "
+            "والاحتيال والتقييمات المزيفة. يُرسَل النص وحده، دون اسمك ولا حسابك؛ وهو يتضمن ما كتبته، مثلاً رقماً "
+            "إن كتبته. لا يتم هذا النقل إلا بترخيص مسبق من السلطة الوطنية. لا تكتب معلومات حساسة في رسائلك ولا "
+            "للمساعد. تبقى بقية المعطيات معالجة في الجزائر."
         )
         transfer_en = (
-            "The smart assistant (help describing a request, price estimate, help) sends the texts you write to it "
-            "to an artificial intelligence provider located outside Algeria. This transfer only takes place with "
-            "the prior authorisation of the ANPDP. Do not write sensitive information to the assistant. All other "
-            "data is processed in Algeria."
+            "Artificial intelligence. We use an artificial intelligence provider located outside Algeria "
+            "(Anthropic, in the United States) for two purposes: the smart assistant (help describing a request, "
+            "price estimate, help), which receives the texts you write to it; and the automatic review of messages "
+            "exchanged between clients and professionals and of reviews, to detect insults, scams and fake "
+            "reviews. Only the text is sent, without your name or account; it contains what you wrote, for example "
+            "a number if you write one. This transfer only takes place with the prior authorisation of the ANPDP. "
+            "Do not write sensitive information in your messages or to the assistant. All other data is processed "
+            "in Algeria."
         )
     else:
         transfer = "Aucune donnée personnelle n'est transférée hors d'Algérie."
@@ -501,6 +513,7 @@ def privacy_policy(request):
         transfer_ar = "لا يتم نقل أي معطيات شخصية أخرى إلى خارج الجزائر."
         transfer_en = "No other personal data is transferred outside Algeria."
     context = {
+        "ai_abroad": ai_abroad,
         "push_abroad": push_abroad,
         "version": settings.PRIVACY_POLICY_VERSION,
         "legal_name": settings.LEGAL_NAME,

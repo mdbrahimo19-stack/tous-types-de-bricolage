@@ -73,3 +73,13 @@ class ClientTermsTests(TestCase):
         self.assertEqual(html.count("Google Firebase"), 3)  # les trois langues
         self.assertIn("Aucune autre donnée personnelle", html)
         self.assertNotIn("Aucune donnée personnelle n'est transférée", html)
+        self.assertNotIn("Anthropic", html)
+
+    @override_settings(PUSH_BACKEND="fcm", AI_ENABLED=True)
+    def test_privacy_page_says_messages_and_reviews_go_to_the_ai(self):
+        html = self.client.get("/confidentialite/").content.decode().replace("&#x27;", "'")
+        # nommé dans « Qui voit vos données » et dans « Transferts », dans les trois langues
+        self.assertEqual(html.count("Anthropic"), 6)
+        self.assertIn("contrôle automatique des messages échangés entre clients et artisans et des avis", html)
+        self.assertIn("المراقبة الآلية للرسائل", html)
+        self.assertIn("automatic review of messages", html)
