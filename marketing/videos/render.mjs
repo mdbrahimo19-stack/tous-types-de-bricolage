@@ -65,7 +65,7 @@ await page.evaluate(() => document.fonts.ready);
 if (process.argv.includes('--gestes')) { // contrôle : quelle phrase est dite à chaque appui du doigt ?
   for (const [i, p] of plan.entries()) {
     const taps = await page.$$eval(`#sc${i} [data-tap]`, (els) => els.map((e) => [parseFloat(e.dataset.tap), e.textContent.trim().replace(/\s+/g, ' ').slice(0, 34)]));
-    console.log(`\n${i} (${p.voice.toFixed(1)} s)`, p.subs.map((c) => `${c.start.toFixed(1)}: ${c.text}`).join(' | '));
+    console.log(`\n${i} [début ${plan.slice(0, i).reduce((t, x) => t + x.duration, 0).toFixed(2)}] (${p.voice.toFixed(1)} s)`, p.subs.map((c) => `${c.start.toFixed(1)}: ${c.text}`).join(' | '));
     for (const [t, label] of taps) console.log(`   appui ${(t * (video.scenes[i].tempo ?? 1)).toFixed(1)}  ${label}`);
   }
   await browser.close();
