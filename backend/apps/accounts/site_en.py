@@ -3,6 +3,9 @@
 SHIELD = "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4"
 STAR = "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"
 CASH = "M3 7h18v10H3zM12 12h.01M6 10v4M18 10v4"
+PIN = "M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM9.5 9.5l2 2 3.5-3.5"
+DONE = "M4 4h16v16H4zM8 12l3 3 5-6"
+HELP = "M4 5h16v11H9l-5 4zM8 9h8M8 12h5"
 
 SITE_TEXT_EN = {
     "tagline": "Find the right professional, near you",
@@ -42,6 +45,12 @@ SITE_TEXT_EN = {
          "p": "Every professional is checked by the BRICOOL team before receiving requests."},
         {"d": STAR, "t": "Real reviews", "p": "Only clients who hired the professional can leave a review."},
         {"d": CASH, "t": "Pay at the end", "p": "No payment in advance: you pay the professional when the work is done."},
+        {"d": PIN, "t": "Confirmed arrival",
+         "p": "The professional reports their arrival: their position is checked only once, on site, "
+              "without tracking their movements."},
+        {"d": DONE, "t": "You confirm the work",
+         "p": "After the appointment, the app asks you whether the work was done or not."},
+        {"d": HELP, "t": "A team that listens", "p": "A question or a problem? Write to us from the app, under “Contact us”."},
     ],
     "services_title": "More than 40 services", "services_sub": "For the home, the car and everyday life.",
     "services": ["Plumbing", "Electrical work", "Painting", "Air conditioning", "Masonry", "Carpentry", "Appliances",
@@ -60,7 +69,8 @@ SITE_TEXT_EN = {
         {"q": "Is my data protected?",
          "a": "Yes, in accordance with Law 18-07. Your number is only shared once a quote is accepted."},
     ],
-    "privacy": "Privacy policy",
+    "privacy": "Privacy policy", "legal_label": "Legal information",
+    "terms_client": "Client terms", "terms_pro": "Professional terms",
     "stats_label": "BRICOOL in numbers", "stat_artisans": "verified professionals", "stat_missions": "jobs completed",
     "stat_wilayas": "wilayas covered", "stat_rating": "average client rating",
     "promo_pro_title": "Are you a professional? Join BRICOOL",

@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
@@ -110,6 +112,26 @@ class OTPAuthFlowTests(TestCase):
         ar = self.client.get("/?lang=ar")
         self.assertContains(ar, 'dir="rtl"')
         self.assertContains(ar, "اعثر على الحرفي المناسب")
+
+    def test_landing_hides_small_numbers_and_unrated_artisans(self):
+        user = User.objects.create_user(phone=PHONE, full_name="Compte Essai", phone_verified=True)
+        profile = ProviderProfile.objects.create(
+            user=user, verification_status=ProviderProfile.Verification.APPROVED
+        )
+        page = self.client.get("/")
+        self.assertNotContains(page, "Compte Essai")  # sans avis : pas dans « les mieux notés »
+        self.assertNotContains(page, 'class="stats"')
+        ProviderProfile.objects.filter(pk=profile.pk).update(reviews_count=1, rating_avg=5)
+        self.assertContains(self.client.get("/"), "Compte Essai")
+        with mock.patch.dict("apps.accounts.views._SITE_MIN", {"artisans": 1}):
+            self.assertContains(self.client.get("/"), "artisans vérifiés</span>")
+
+    def test_landing_links_to_terms_in_each_language(self):
+        for lang, arrival in (("fr", "Arrivée confirmée"), ("ar", "وصول مؤكَّد"), ("en", "Confirmed arrival")):
+            page = self.client.get(f"/?lang={lang}")
+            self.assertContains(page, f"/conditions-clients/#{lang}")
+            self.assertContains(page, f"/conditions-professionnels/#{lang}")
+            self.assertContains(page, arrival)
 
     def test_landing_site_in_english(self):
         from .models import SiteText

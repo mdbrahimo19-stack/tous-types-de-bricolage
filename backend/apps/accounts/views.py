@@ -219,13 +219,16 @@ _SITE_TILES = [
 _SHIELD = "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4"
 _STAR = "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"
 _CASH = "M3 7h18v10H3zM12 12h.01M6 10v4M18 10v4"
+_PIN = "M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21zM9.5 9.5l2 2 3.5-3.5"
+_DONE = "M4 4h16v16H4zM8 12l3 3 5-6"
+_HELP = "M4 5h16v11H9l-5 4zM8 9h8M8 12h5"
 
 _SITE_TEXT = {
     "fr": {
         "tagline": "Trouvez le bon artisan, près de chez vous",
         "meta": "BRICOOL met en relation clients et artisans vérifiés en Algérie : plomberie, électricité, peinture, "
                 "climatisation et plus. Devis gratuits, paiement à la fin.",
-        "nav_label": "Menu", "nav_how": "Comment ça marche", "nav_apps": "Les applications", "nav_faq": "Questions",
+        "nav_label": "Menu", "nav_how": "Comment ça marche", "nav_apps": "L'application", "nav_faq": "Questions",
         "eyebrow": "Artisans vérifiés partout en Algérie",
         "h1": "Trouvez le bon artisan, près de chez vous",
         "lead": "Décrivez votre problème : BRICOOL l'envoie automatiquement aux artisans vérifiés les plus proches. "
@@ -256,6 +259,9 @@ _SITE_TEXT = {
             {"d": _SHIELD, "t": "Artisans vérifiés", "p": "Chaque artisan est contrôlé par l'équipe BRICOOL avant de recevoir des demandes."},
             {"d": _STAR, "t": "Avis réels", "p": "Seuls les clients qui ont fait appel à l'artisan peuvent laisser un avis."},
             {"d": _CASH, "t": "Payez à la fin", "p": "Aucun paiement à l'avance : vous payez l'artisan quand le travail est terminé."},
+            {"d": _PIN, "t": "Arrivée confirmée", "p": "L'artisan signale son arrivée : sa position est vérifiée une seule fois, sur place, sans suivi de ses déplacements."},
+            {"d": _DONE, "t": "Vous confirmez le travail", "p": "Après le rendez-vous, l'application vous demande si le travail est effectué ou non."},
+            {"d": _HELP, "t": "Une équipe à votre écoute", "p": "Une question ou un problème ? Écrivez-nous depuis l'application, rubrique « Nous contacter »."},
         ],
         "services_title": "Plus de 40 services", "services_sub": "Pour la maison, la voiture et le quotidien.",
         "services": ["Plomberie", "Électricité", "Peinture", "Climatisation", "Maçonnerie", "Menuiserie", "Électroménager",
@@ -269,7 +275,8 @@ _SITE_TEXT = {
             {"q": "Je suis artisan : comment rejoindre BRICOOL ?", "a": "Téléchargez BRICOOL, choisissez « Je suis professionnel », inscrivez-vous avec votre numéro et complétez votre profil : l'équipe valide votre compte."},
             {"q": "Mes données sont-elles protégées ?", "a": "Oui, conformément à la loi 18-07. Votre numéro n'est partagé qu'après l'acceptation d'un devis."},
         ],
-        "privacy": "Politique de confidentialité",
+        "privacy": "Politique de confidentialité", "legal_label": "Informations légales",
+        "terms_client": "Conditions des clients", "terms_pro": "Conditions des professionnels",
         "stats_label": "BRICOOL en chiffres", "stat_artisans": "artisans vérifiés", "stat_missions": "missions réalisées",
         "stat_wilayas": "wilayas couvertes", "stat_rating": "note moyenne des clients",
         "promo_pro_title": "Vous êtes artisan ? Rejoignez BRICOOL",
@@ -284,7 +291,7 @@ _SITE_TEXT = {
     "ar": {
         "tagline": "اعثر على الحرفي المناسب بالقرب منك",
         "meta": "يربط BRICOOL بين الزبائن والحرفيين الموثّقين في الجزائر: سباكة، كهرباء، دهن، تكييف وغيرها. عروض مجانية والدفع في النهاية.",
-        "nav_label": "القائمة", "nav_how": "كيف يعمل", "nav_apps": "التطبيقات", "nav_faq": "أسئلة",
+        "nav_label": "القائمة", "nav_how": "كيف يعمل", "nav_apps": "التطبيق", "nav_faq": "أسئلة",
         "eyebrow": "حرفيون موثّقون في كل الجزائر",
         "h1": "اعثر على الحرفي المناسب بالقرب منك",
         "lead": "صف مشكلتك: يرسلها BRICOOL تلقائياً إلى أقرب الحرفيين الموثّقين. قارن العروض، تحدّث معهم، وادفع فقط عند انتهاء العمل.",
@@ -310,6 +317,9 @@ _SITE_TEXT = {
             {"d": _SHIELD, "t": "حرفيون موثّقون", "p": "يتحقق فريق BRICOOL من كل حرفي قبل أن يستلم الطلبات."},
             {"d": _STAR, "t": "آراء حقيقية", "p": "فقط الزبائن الذين تعاملوا مع الحرفي يمكنهم ترك رأي."},
             {"d": _CASH, "t": "ادفع في النهاية", "p": "لا دفع مسبق: تدفع للحرفي عند انتهاء العمل."},
+            {"d": _PIN, "t": "وصول مؤكَّد", "p": "يعلن الحرفي عن وصوله: يتم التحقق من موقعه مرة واحدة فقط، في عين المكان، دون تتبّع تنقلاته."},
+            {"d": _DONE, "t": "أنت من يؤكد العمل", "p": "بعد الموعد، يسألك التطبيق هل أُنجز العمل أم لا."},
+            {"d": _HELP, "t": "فريق في خدمتك", "p": "سؤال أو مشكلة؟ راسلنا من التطبيق، في قسم «اتصل بنا»."},
         ],
         "services_title": "أكثر من 40 خدمة", "services_sub": "للمنزل والسيارة والحياة اليومية.",
         "services": ["سباكة", "كهرباء", "دهن", "تكييف", "بناء", "نجارة", "أجهزة كهرومنزلية", "تنظيف", "بستنة",
@@ -322,7 +332,8 @@ _SITE_TEXT = {
             {"q": "أنا حرفي: كيف أنضم إلى BRICOOL؟", "a": "حمّل BRICOOL، اختر «أنا مهني»، سجّل برقمك وأكمل ملفك: يقوم الفريق بتفعيل حسابك."},
             {"q": "هل معطياتي محمية؟", "a": "نعم، طبقاً للقانون 18-07. لا يُشارك رقمك إلا بعد قبول عرض سعر."},
         ],
-        "privacy": "سياسة الخصوصية",
+        "privacy": "سياسة الخصوصية", "legal_label": "معلومات قانونية",
+        "terms_client": "شروط الزبائن", "terms_pro": "شروط المهنيين",
         "stats_label": "BRICOOL بالأرقام", "stat_artisans": "حرفي موثّق", "stat_missions": "مهمة منجزة",
         "stat_wilayas": "ولاية مغطاة", "stat_rating": "متوسط تقييم الزبائن",
         "promo_pro_title": "أنت حرفي؟ انضم إلى BRICOOL",
@@ -341,7 +352,11 @@ _SITE_TEXT = {
 _SITE_LANGUAGES = [("fr", "Français"), ("ar", "العربية"), ("en", "English")]
 
 
-def _site_live_data(lang):
+# un chiffre n'est montré sur le site que lorsqu'il inspire confiance
+_SITE_MIN = {"artisans": 20, "missions": 20, "wilayas": 3, "reviews": 5, "per_service": 3}
+
+
+def _site_live_data(lang, texts):
     """Données publiques en direct pour le site : chiffres, services, meilleurs artisans, derniers avis.
     Rien de privé : ni téléphone, ni adresse ; avis signés prénom + initiale."""
     from django.db.models import Avg, Count, Q
@@ -357,19 +372,22 @@ def _site_live_data(lang):
     )
     reviews = Review.objects.filter(moderation_status=Review.Moderation.APPROVED)
     rating = reviews.aggregate(avg=Avg("rating"))["avg"]
-    stats = {
+    counts = {
         "artisans": verified.count(),
         "missions": Mission.objects.filter(status__in=("completed", "paid")).count(),
         "wilayas": verified.exclude(base_wilaya=None).values("base_wilaya").distinct().count(),
-        "rating": f"{rating:.1f}".replace(".", ",") if rating else None,
     }
+    stats = [{"value": n, "label": texts[f"stat_{key}"]} for key, n in counts.items() if n >= _SITE_MIN[key]]
+    if reviews.count() >= _SITE_MIN["reviews"]:
+        stats.append({"value": f"{rating:.1f} ★".replace(".", ","), "label": texts["stat_rating"]})
     categories = (
         Category.objects.filter(parent__isnull=True)
         .annotate(n=Count("providers", filter=Q(providers__provider__in=verified), distinct=True))
         .order_by("-n", "order")[:12]
     )
-    top = (
-        verified.select_related("user", "base_wilaya")
+    top = (  # « les mieux notés » : seulement ceux qui ont déjà un avis
+        verified.filter(reviews_count__gt=0)
+        .select_related("user", "base_wilaya")
         .prefetch_related("categories__category")
         .order_by("-rating_avg", "-missions_count")[:6]
     )
@@ -391,7 +409,8 @@ def _site_live_data(lang):
     ]
     return {
         "stats": stats,
-        "categories": [{"name": category_name(c, lang), "n": c.n} for c in categories],
+        "categories": [{"name": category_name(c, lang), "n": c.n if c.n >= _SITE_MIN["per_service"] else 0}
+                       for c in categories],
         "featured": featured,
         "latest_reviews": latest,
         "free_points": settings.POINTS_WELCOME_FREE,
@@ -425,7 +444,7 @@ def landing(request):
         if value and row.key in texts and isinstance(texts[row.key], str):
             texts[row.key] = value
     return render(request, "site/accueil.html", {
-        **_site_live_data(lang),
+        **_site_live_data(lang, texts),
         "t": texts,
         "lang": lang,
         "dir": "rtl" if lang == "ar" else "ltr",
