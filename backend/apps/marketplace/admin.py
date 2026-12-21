@@ -1,5 +1,8 @@
 from django.contrib import admin
 
+from django.utils.html import format_html
+
+from .files import message_photo_path
 from .models import (
     AuditLog,
     Conversation,
@@ -117,6 +120,14 @@ class MessageAdmin(admin.ModelAdmin):
     list_display = ("id", "conversation", "sender", "type", "was_filtered", "flagged", "read_at", "created_at")
     list_filter = ("type", "flagged", "was_filtered")
     search_fields = ("body", "conversation__request__title", "sender__phone")
+    exclude = ("attachment",)
+    readonly_fields = ("photo",)
+
+    @admin.display(description="Photo")
+    def photo(self, obj):
+        if not obj.pk or not obj.attachment:
+            return "—"
+        return format_html('<a href="{0}" target="_blank" rel="noopener">🔒 Ouvrir la photo</a>', message_photo_path(obj))
 
 
 @admin.register(Review)

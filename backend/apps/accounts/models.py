@@ -216,6 +216,19 @@ class PrivateStorage(FileSystemStorage):
         raise ValueError("Fichier privé : pas de lien public.")
 
 
+@deconstructible
+class RandomName:
+    """Range le fichier sous un nom tiré au hasard : ni le nom d'origine, ni un nom qu'on puisse deviner."""
+
+    def __init__(self, prefix):
+        self.prefix = prefix
+
+    def __call__(self, instance, filename):
+        ext = os.path.splitext(filename)[1].lower()
+        ext = ext if ext in {".jpg", ".jpeg", ".png", ".webp"} else ".jpg"
+        return f"{timezone.now():{self.prefix}}{uuid.uuid4().hex}{ext}"
+
+
 def document_path(instance, filename):
     # nom tiré au hasard : ni le nom de l'artisan ni celui du fichier d'origine
     return f"documents/{uuid.uuid4().hex}.jpg"
@@ -408,6 +421,14 @@ class PhoneOTP(models.Model):
     @classmethod
     def default_expiry(cls):
         return timezone.now() + timedelta(seconds=settings.OTP_TTL_SECONDS)
+
+
+class AdminLoginFailure(models.Model):
+    """Essai de connexion raté à l'admin : sert à bloquer ceux qui devinent les mots de passe (dashboard/site.py)."""
+
+    username = models.CharField(max_length=64, db_index=True)
+    ip = models.CharField(max_length=45, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
 
 class DeviceToken(models.Model):

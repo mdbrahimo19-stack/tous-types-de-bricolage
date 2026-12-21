@@ -1,6 +1,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from .files import message_photo
 from .views import (
     ConversationViewSet,
     DeviceRegisterView,
@@ -33,6 +34,7 @@ router.register("notifications", NotificationViewSet, basename="notification")
 router.register("providers", PublicProviderViewSet, basename="provider-public")
 
 urlpatterns = [
+    path("message-photo/<str:token>/", message_photo, name="message-photo"),
     path("provider/me/", ProviderProfileView.as_view(), name="provider-me"),
     path("provider/portfolio/", ProviderPortfolioView.as_view(), name="provider-portfolio"),
     path("provider/portfolio/<int:pk>/", ProviderPortfolioItemView.as_view(), name="provider-portfolio-item"),

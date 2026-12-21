@@ -6,6 +6,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.accounts.models import PrivateStorage, RandomName
+
 
 class ServiceRequest(models.Model):
     """Cœur du système : une demande publiée par un client."""
@@ -107,7 +109,7 @@ class RequestDispatch(models.Model):
 
 class RequestPhoto(models.Model):
     request = models.ForeignKey(ServiceRequest, on_delete=models.CASCADE, related_name="photos")
-    image = models.ImageField(upload_to="requests/%Y/%m/")
+    image = models.ImageField(upload_to=RandomName("requests/%Y/%m/"))
     order = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -227,7 +229,7 @@ class MissionPhoto(models.Model):
 
     mission = models.ForeignKey(Mission, on_delete=models.CASCADE, related_name="photos")
     kind = models.CharField(max_length=6, choices=Kind.choices)
-    image = models.ImageField(upload_to="missions/%Y/%m/")
+    image = models.ImageField(upload_to=RandomName("missions/%Y/%m/"))
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -293,7 +295,10 @@ class Message(models.Model):
     body = models.TextField(_("contenu"), blank=True)
     body_raw = models.TextField(_("contenu original (avant filtrage)"), blank=True)
     was_filtered = models.BooleanField(default=False)
-    attachment = models.ImageField(upload_to="messages/%Y/%m/", blank=True, null=True)
+    # photo privée : lue par un lien signé et temporaire (message_photo dans views.py)
+    attachment = models.ImageField(
+        storage=PrivateStorage(), upload_to=RandomName("messages/%Y/%m/"), blank=True, null=True
+    )
     read_at = models.DateTimeField(null=True, blank=True)
     flagged = models.BooleanField(_("signalé"), default=False)
     created_at = models.DateTimeField(auto_now_add=True)

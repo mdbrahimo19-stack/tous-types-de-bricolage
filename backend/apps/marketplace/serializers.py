@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.accounts.verification import clean_image
 from apps.accounts.models import PortfolioPhoto, ProviderProfile
 from apps.catalog.models import Category, ProviderCategory
 from apps.catalog.serializers import CategoryBriefSerializer
@@ -10,6 +11,7 @@ from apps.locations.geo import haversine_km
 from apps.locations.models import Commune, Wilaya
 
 from . import attendance
+from .files import message_photo_path
 from .models import (
     Conversation,
     Message,
@@ -29,6 +31,9 @@ class RequestPhotoSerializer(serializers.ModelSerializer):
         model = RequestPhoto
         fields = ("id", "image", "order", "created_at")
         read_only_fields = ("id", "created_at")
+
+    def validate_image(self, f):
+        return clean_image(f)  # retire la position GPS cachée dans la photo
 
 
 class ServiceRequestSerializer(serializers.ModelSerializer):
@@ -304,6 +309,7 @@ class MissionSerializer(serializers.ModelSerializer):
 # --------------------------------------------------------------------------
 class MessageSerializer(serializers.ModelSerializer):
     sender_role = serializers.SerializerMethodField()
+    attachment = serializers.SerializerMethodField()
 
     class Meta:
         model = Message
@@ -312,6 +318,12 @@ class MessageSerializer(serializers.ModelSerializer):
             "was_filtered", "read_at", "flagged", "created_at",
         )
         read_only_fields = fields
+
+    def get_attachment(self, obj):
+        if not obj.attachment:
+            return None
+        url, request = message_photo_path(obj), self.context.get("request")
+        return request.build_absolute_uri(url) if request else url
 
     def get_sender_role(self, obj):
         if obj.type == Message.Type.SYSTEM:
@@ -323,6 +335,9 @@ class MessageCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Message
         fields = ("type", "body", "attachment")
+
+    def validate_attachment(self, f):
+        return clean_image(f) if f else f
 
     def validate(self, attrs):
         mtype = attrs.get("type", Message.Type.TEXT)
@@ -403,6 +418,9 @@ class MissionPhotoSerializer(serializers.ModelSerializer):
         model = MissionPhoto
         fields = ("id", "kind", "image", "created_at")
         read_only_fields = ("id", "created_at")
+
+    def validate_image(self, f):
+        return clean_image(f)  # retire la position GPS cachée dans la photo
 
 
 class MissionScheduleSerializer(serializers.Serializer):

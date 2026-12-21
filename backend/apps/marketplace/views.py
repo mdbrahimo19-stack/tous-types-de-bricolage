@@ -961,7 +961,7 @@ class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
             qs = conv.messages.select_related("conversation").order_by("created_at")
             self._mark_read(conv)
             page = self.paginate_queryset(qs)
-            data = MessageSerializer(page if page is not None else qs, many=True).data
+            data = MessageSerializer(page if page is not None else qs, many=True, context={"request": request}).data
             return self.get_paginated_response(data) if page is not None else Response(data)
 
         # POST : envoyer un message
@@ -998,7 +998,7 @@ class ConversationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
             f"{request.user.full_name or 'Message'} · {conv.request.title}",
             data={"conversation_id": conv.id, "request_id": conv.request_id},
         )
-        return Response(MessageSerializer(msg).data, status=status.HTTP_201_CREATED)
+        return Response(MessageSerializer(msg, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])
     def read(self, request, pk=None):

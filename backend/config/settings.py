@@ -4,8 +4,10 @@ from pathlib import Path
 import json
 import os
 import sys
+import tempfile
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,6 +23,9 @@ SECRET_KEY = os.getenv(
     "DJANGO_SECRET_KEY", "dev-insecure-change-me-0000000000000000000000000000000000000000"
 )
 DEBUG = env_bool("DJANGO_DEBUG", True)
+if not DEBUG and (SECRET_KEY.startswith("dev-insecure") or len(SECRET_KEY) < 32):
+    # la clé d'essai est visible sur GitHub : avec elle, n'importe qui pourrait se faire passer pour un utilisateur
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY manquante ou trop courte : mettez une longue clé aléatoire dans .env.")
 ALLOWED_HOSTS = [h.strip() for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 if DEBUG:
     # En développement, le serveur est joint par l'IP du PC, qui change avec le Wi-Fi
@@ -116,6 +121,9 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 # Pièces d'identité et diplômes des artisans : jamais servis par /media/, ouverts depuis l'admin seulement
 PRIVATE_MEDIA_ROOT = os.environ.get("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private"))
+if "test" in sys.argv:  # les tests n'écrivent jamais dans les vrais dossiers
+    MEDIA_ROOT = tempfile.mkdtemp(prefix="bricool-media-")
+    PRIVATE_MEDIA_ROOT = tempfile.mkdtemp(prefix="bricool-private-")
 DOCUMENT_RETENTION_DAYS = int(os.environ.get("DOCUMENT_RETENTION_DAYS", 30))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

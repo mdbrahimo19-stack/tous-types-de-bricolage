@@ -14,6 +14,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.verification import clean_image
+
 from . import chargily, services
 from .models import Payment
 
@@ -45,7 +47,7 @@ class PaymentInSerializer(serializers.Serializer):
     def validate_screenshot(self, f):
         if f.size > MAX_SCREENSHOT_BYTES:
             raise serializers.ValidationError("Image trop lourde (8 Mo maximum).")
-        return f
+        return clean_image(f)
 
 
 class PaymentOutSerializer(serializers.ModelSerializer):

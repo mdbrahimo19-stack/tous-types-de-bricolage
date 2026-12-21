@@ -1,4 +1,8 @@
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404
+from django.urls import path, reverse
 from django.utils.html import format_html
 
 from . import services
@@ -25,13 +29,35 @@ class PaymentAdmin(admin.ModelAdmin):
     actions = ["approve", "reject"]
     date_hierarchy = "created_at"
 
+    def get_urls(self):
+        return [
+            path("<int:pk>/capture/", self.admin_site.admin_view(self.open_file), name="billing_payment_capture"),
+            *super().get_urls(),
+        ]
+
+    def open_file(self, request, pk):
+        """La capture contient des données bancaires : administrateur autorisé seulement."""
+        payment = get_object_or_404(Payment, pk=pk)
+        if not self.has_view_permission(request, payment):
+            raise PermissionDenied
+        if not payment.screenshot or not payment.screenshot.storage.exists(payment.screenshot.name):
+            raise Http404("Image effacée.")
+        resp = FileResponse(payment.screenshot.open("rb"), content_type="image/jpeg")
+        resp["Cache-Control"] = "no-store, private"
+        resp["X-Content-Type-Options"] = "nosniff"
+        return resp
+
+    @staticmethod
+    def _link(obj):
+        return reverse("admin:billing_payment_capture", args=[obj.pk])
+
     @admin.display(description="capture")
     def thumb(self, obj):
-        return _image(obj.screenshot.url, 48) if obj.screenshot else "—"
+        return _image(self._link(obj), 48) if obj.screenshot else "—"
 
     @admin.display(description="capture BaridiMob")
     def capture(self, obj):
-        return _image(obj.screenshot.url, 520) if obj.screenshot else "—"
+        return _image(self._link(obj), 520) if obj.screenshot else "—"
 
     def has_add_permission(self, request):
         return False  # seul le bricoleur envoie un paiement (depuis l'app)

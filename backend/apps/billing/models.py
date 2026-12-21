@@ -10,6 +10,8 @@ from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from apps.accounts.models import PrivateStorage, RandomName
+
 
 def _welcome_points():
     return settings.POINTS_WELCOME_FREE
@@ -54,7 +56,10 @@ class Payment(models.Model):
     points = models.PositiveIntegerField(_("points réglés"))
     amount_da = models.PositiveIntegerField(_("montant (DA)"))
     reference = models.CharField(_("référence BaridiMob"), max_length=80, blank=True)
-    screenshot = models.ImageField(_("capture BaridiMob"), upload_to="payments/%Y/%m/", blank=True)
+    # données bancaires : dossier privé, ouvert seulement depuis l'admin (PaymentAdmin.open_file)
+    screenshot = models.ImageField(
+        _("capture BaridiMob"), storage=PrivateStorage(), upload_to=RandomName("payments/%Y/%m/"), blank=True
+    )
     # paiement par carte : service utilisé (slickpay / chargily) et identifiant de sa page de paiement
     gateway = models.CharField(_("service de paiement"), max_length=12, blank=True)
     checkout_id = models.CharField(_("référence du paiement en ligne"), max_length=64, blank=True, db_index=True)

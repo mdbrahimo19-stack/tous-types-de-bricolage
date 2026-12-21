@@ -14,7 +14,7 @@ RUN pip install -r requirements.txt
 COPY . .
 
 # Fichiers statiques (admin, DRF) rassemblés dans /app/staticfiles, servis par Caddy.
-RUN DJANGO_DEBUG=False DJANGO_SECRET_KEY=build-only python manage.py collectstatic --noinput
+RUN DJANGO_DEBUG=False DJANGO_SECRET_KEY=build-only-key-never-used-by-the-running-server python manage.py collectstatic --noinput
 
 # Utilisateur sans privilèges
 RUN useradd --create-home --uid 1000 ttb && mkdir -p /app/media /app/private && chown -R ttb /app/media /app/private /app/staticfiles
