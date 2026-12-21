@@ -168,6 +168,7 @@ def anonymize_user(user):
     DeviceToken.objects.filter(user=user).delete()
     _model("marketplace.DeviceSighting").objects.filter(user=user).delete()
     PhoneOTP.objects.filter(phone=real_phone).delete()
+    _model("accounts.InboundVerification").objects.filter(phone=real_phone).delete()
     user.contact_messages.all().delete()
     user.favorites.all().delete()
 
@@ -221,6 +222,7 @@ def purge(now=None, dry_run=False):
     summary = {"codes_sms": otps.count(), "notifications": notifications.count(), "comptes_inactifs": len(to_anonymize)}
     if not dry_run:
         otps.delete()
+        _model("accounts.InboundVerification").objects.filter(created_at__lt=now - timedelta(days=1)).delete()
         notifications.delete()
         # messages « Nous contacter » : un an ; images des pièces : DOCUMENT_RETENTION_DAYS après la décision
         _model("accounts.ContactMessage").objects.filter(created_at__lt=now - timedelta(days=365)).delete()

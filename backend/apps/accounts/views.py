@@ -8,13 +8,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from . import privacy, verification
+from . import inbound, privacy, verification
 from .models import ContactMessage, ProviderDocument, User
 from .otp import issue_otp, seconds_before_next_otp, verify_otp
 from .site_en import CATEGORY_NAMES_EN, SITE_TEXT_EN, category_name
 from .sms import SMSError
 from .serializers import (
     ContactMessageSerializer,
+    InboundVerifySerializer,
     OTPRequestSerializer,
     OTPVerifySerializer,
     ProviderDocumentInSerializer,
@@ -28,6 +29,48 @@ from .serializers import (
 def _tokens_for(user) -> dict:
     refresh = RefreshToken.for_user(user)
     return {"access": str(refresh.access_token), "refresh": str(refresh)}
+
+
+def _open_session(request, phone, purpose, data):
+    """Numéro vérifié : connecte (ou crée) le compte et renvoie les jetons."""
+    if purpose == "login":
+        try:
+            user = User.objects.get(phone=phone)
+        except User.DoesNotExist:
+            return Response({"detail": "Compte introuvable."}, status=status.HTTP_404_NOT_FOUND)
+        created = False
+        if data.get("as_provider") and not user.is_provider:
+            # client existant qui se connecte dans l'app BRICOOL Pro : il devient
+            # aussi prestataire (profil « en attente », validé par l'équipe)
+            user, _ = get_or_create_user_after_otp(phone, as_provider=True)
+    else:  # registration (reset géré plus tard)
+        user, created = get_or_create_user_after_otp(
+            phone,
+            full_name=data.get("full_name", ""),
+            as_provider=data.get("as_provider", False),
+            language=data.get("language", "fr"),
+        )
+
+    if not user.is_active:
+        return Response({"detail": "Compte suspendu."}, status=status.HTTP_403_FORBIDDEN)
+
+    if data.get("accept_privacy"):
+        user.accept_privacy(settings.PRIVACY_POLICY_VERSION)
+    if data.get("accept_client_terms"):
+        user.accept_client_terms(settings.CLIENT_TERMS_VERSION)
+
+    if data.get("commune"):
+        apply_signup_commune(user, data["commune"], data.get("latitude"), data.get("longitude"))
+        user = User.objects.get(pk=user.pk)  # profils relus avec la commune
+
+    return Response(
+        {
+            "created": created,
+            "tokens": _tokens_for(user),
+            "user": UserSerializer(user, context={"request": request}).data,
+        },
+        status=status.HTTP_200_OK,
+    )
 
 
 class OTPRequestView(APIView):
@@ -44,6 +87,17 @@ class OTPRequestView(APIView):
             return Response(
                 {"detail": "Aucun compte associé à ce numéro."}, status=status.HTTP_404_NOT_FOUND
             )
+
+        if settings.OTP_MODE == "inbound":
+            if str(phone.country_code) != "213":
+                raise ValidationError({"phone": ["Utilisez un numéro de téléphone algérien."]})
+            try:
+                return Response(inbound.start(phone, purpose))
+            except inbound.InboundNotConfigured:
+                return Response(
+                    {"detail": "Vérification par SMS indisponible pour le moment."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
 
         wait = seconds_before_next_otp(phone)
         if wait:
@@ -85,44 +139,33 @@ class OTPVerifyView(APIView):
                 {"detail": "Code invalide ou expiré."}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        if purpose == "login":
-            try:
-                user = User.objects.get(phone=phone)
-            except User.DoesNotExist:
-                return Response({"detail": "Compte introuvable."}, status=status.HTTP_404_NOT_FOUND)
-            created = False
-            if data.get("as_provider") and not user.is_provider:
-                # client existant qui se connecte dans l'app BRICOOL Pro : il devient
-                # aussi prestataire (profil « en attente », validé par l'équipe)
-                user, _ = get_or_create_user_after_otp(phone, as_provider=True)
-        else:  # registration (reset géré plus tard)
-            user, created = get_or_create_user_after_otp(
-                phone,
-                full_name=data.get("full_name", ""),
-                as_provider=data.get("as_provider", False),
-                language=data.get("language", "fr"),
+        return _open_session(request, phone, purpose, data)
+
+
+class InboundVerifyView(APIView):
+    """SMS inversé : l'app interroge jusqu'à la réception du SMS (202 = pas encore reçu)."""
+
+    permission_classes = [AllowAny]
+    throttle_scope = "otp_poll"
+
+    def post(self, request):
+        s = InboundVerifySerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        data = s.validated_data
+        verification = inbound.find(data["token"]) if settings.OTP_MODE == "inbound" else None
+        if verification is None:
+            return Response({"detail": "Code expiré. Recommencez."}, status=status.HTTP_400_BAD_REQUEST)
+        if verification.purpose == "registration" and not data.get("accept_privacy"):
+            return Response(
+                {"detail": "Vous devez accepter la politique de confidentialité pour créer un compte.",
+                 "code": "privacy_required"},
+                status=status.HTTP_400_BAD_REQUEST,
             )
-
-        if not user.is_active:
-            return Response({"detail": "Compte suspendu."}, status=status.HTTP_403_FORBIDDEN)
-
-        if data.get("accept_privacy"):
-            user.accept_privacy(settings.PRIVACY_POLICY_VERSION)
-        if data.get("accept_client_terms"):
-            user.accept_client_terms(settings.CLIENT_TERMS_VERSION)
-
-        if data.get("commune"):
-            apply_signup_commune(user, data["commune"], data.get("latitude"), data.get("longitude"))
-            user = User.objects.get(pk=user.pk)  # profils relus avec la commune
-
-        return Response(
-            {
-                "created": created,
-                "tokens": _tokens_for(user),
-                "user": UserSerializer(user, context={"request": request}).data,
-            },
-            status=status.HTTP_200_OK,
-        )
+        if verification.verified_at is None:
+            return Response({"status": "waiting"}, status=status.HTTP_202_ACCEPTED)
+        if not inbound.consume(verification):
+            return Response({"detail": "Code expiré. Recommencez."}, status=status.HTTP_400_BAD_REQUEST)
+        return _open_session(request, verification.phone, verification.purpose, data)
 
 
 class LogoutView(APIView):

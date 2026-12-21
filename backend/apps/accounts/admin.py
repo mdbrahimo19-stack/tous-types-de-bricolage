@@ -11,8 +11,8 @@ from apps.marketplace.models import AuditLog
 
 from . import verification
 from .models import (
-    ClientProfile, ContactMessage, DailyVisit, DeviceToken, GuideVideo, PhoneOTP, PortfolioPhoto, ProviderDocument,
-    ProviderProfile, SiteText, User,
+    ClientProfile, ContactMessage, DailyVisit, DeviceToken, GuideVideo, InboundVerification, PhoneOTP,
+    PortfolioPhoto, ProviderDocument, ProviderProfile, SiteText, User,
 )
 
 
@@ -255,6 +255,17 @@ class PhoneOTPAdmin(admin.ModelAdmin):
     list_filter = ("purpose",)
     search_fields = ("phone",)
     readonly_fields = ("code_hash",)
+
+
+@admin.register(InboundVerification)
+class InboundVerificationAdmin(admin.ModelAdmin):
+    list_display = ("phone", "purpose", "created_at", "verified_at", "consumed_at")
+    list_filter = ("purpose",)
+    search_fields = ("phone",)
+    fields = readonly_fields = ("phone", "purpose", "created_at", "expires_at", "verified_at", "consumed_at")
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(DeviceToken)

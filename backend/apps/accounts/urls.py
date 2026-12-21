@@ -1,9 +1,11 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 
+from .inbound import webhook as inbound_webhook
 from .views import (
     ContactView,
     GuideVideoView,
+    InboundVerifyView,
     LogoutView,
     MeBecomeProviderView,
     MeClientTermsView,
@@ -24,6 +26,8 @@ app_name = "accounts"
 urlpatterns = [
     path("otp/request/", OTPRequestView.as_view(), name="otp-request"),
     path("otp/verify/", OTPVerifyView.as_view(), name="otp-verify"),
+    path("otp/inbound/verify/", InboundVerifyView.as_view(), name="otp-inbound-verify"),
+    path("otp/inbound/webhook/", inbound_webhook, name="otp-inbound-webhook"),
     path("token/refresh/", TokenRefreshView.as_view(), name="token-refresh"),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("me/", MeView.as_view(), name="me"),

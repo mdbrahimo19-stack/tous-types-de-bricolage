@@ -149,7 +149,9 @@ REST_FRAMEWORK = {
     # La vraie protection contre l'abus de SMS est la limite par numéro (OTP_PER_PHONE_HOUR).
     "DEFAULT_THROTTLE_RATES": {"otp": "300/hour" if DEBUG else "40/hour", "auth": "300/hour" if DEBUG else "60/hour",
 "requests": "60/hour", "ai": "30/hour",
-                               "contact": "10/hour"},
+                               "contact": "10/hour",
+                               # SMS inversé : l'app interroge toutes les 3 s pendant l'attente
+                               "otp_poll": "6000/hour"},
 }
 
 SIMPLE_JWT = {
@@ -184,6 +186,11 @@ OTP_LENGTH = 6
 OTP_MAX_ATTEMPTS = 5
 # codes SMS par numéro et par heure (chaque SMS est payant) ; large en développement, pour les essais
 OTP_PER_PHONE_HOUR = int(os.getenv("OTP_PER_PHONE_HOUR", "50" if DEBUG else "5"))
+# send = BRICOOL envoie le code | inbound = l'utilisateur envoie le code (docs/sms-inverse.md)
+OTP_MODE = os.getenv("OTP_MODE", "send")
+OTP_INBOUND_NUMBER = os.getenv("OTP_INBOUND_NUMBER", "")  # numéro de la puce qui reçoit
+OTP_INBOUND_SIGNING_KEY = os.getenv("OTP_INBOUND_SIGNING_KEY", "")
+OTP_INBOUND_TTL_SECONDS = int(os.getenv("OTP_INBOUND_TTL_SECONDS", "600"))
 OTP_EXPOSE_IN_RESPONSE = DEBUG  # confort dev : renvoie le code dans la réponse API
 FIREBASE_CREDENTIALS_FILE = os.getenv("FIREBASE_CREDENTIALS_FILE", "")
 
