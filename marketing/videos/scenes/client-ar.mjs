@@ -2,10 +2,10 @@
 // Voix de brouillon « Microsoft Naayf » ; version finale avec une vraie voix (import-voice.mjs).
 // Les personnes et numéros montrés sont fictifs.
 import {
-  appBar, avatar, bottomNav, button, field, NAV_CLIENT_AR, phone, screen, stars, statusBar, typed, verified, verifiedDot,
+  appBar, avatar, bottomNav, button, field, fingerprint, fingerSheet, NAV_CLIENT_AR, phone, screen, stars, statusBar, typed, verified, verifiedDot,
 } from '../lib/ui.mjs';
 
-const N = 11;
+const N = 12;
 const step = (n) => `المرحلة ${n}/${N}`;
 const ltr = { dir: 'ltr', style: 'text-align:right' }; // numéros de téléphone et codes
 
@@ -29,8 +29,9 @@ export default {
   output: 'BRICOOL-client-arabe.mp4',
   voice: 'Microsoft Naayf',
   rate: 0,
-  theme: { brand: '#C2560A', brand2: '#E9843A', deep: '#6E2C04', app: '#C2560A', app2: '#E07A2E', logoAccent: '#FFE1C7', rtl: true },
+  theme: { brand: '#E4002B', brand2: '#E4002B', app: '#E4002B', app2: '#E4002B', logoAccent: '#FFFFFF', rtl: true },
   scenes: [
+    // 0 ── intro
     {
       title: 'اعثر على المهني المناسب بالقرب منك',
       say: 'مرحباً بكم في بريكول! تسرّب ماء، أو عطل كهربائي، أو جدار تريد دهنه؟ يربطك بريكول بحرفيين موثّقين بالقرب منك. إليك كيف يعمل، خطوة بخطوة.',
@@ -40,105 +41,123 @@ export default {
           <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:460px">
             ${services.map(([i, l], k) => `<div class="pill" data-pop="${(1 + k * 0.35).toFixed(2)}">${i} ${l}</div>`).join('')}
           </div>
-          <div class="pill" data-in="5.2" style="background:#1F1A17;color:#fff">✓ حرفيون موثّقون · مجاني للزبائن</div>
+          <div class="pill" data-in="5.2" style="background:#0A0A0A;color:#fff">✓ حرفيون موثّقون · مجاني للزبائن</div>
         </div>`,
     },
+
+    // 1 ── langue et espace
     {
+      tempo: 1.27,
       step: step(1),
       title: 'ثبّت التطبيق واختر «زبون»',
-      say: 'حمّل تطبيق بريكول ثم افتحه. عند أول تشغيل، اختر فضاءك: اضغط على «أبحث عن مهني».',
+      say: 'حمّل تطبيق بريكول ثم افتحه. اختر لغتك: العربية، أو الفرنسية، أو الإنجليزية. ثم اضغط على «أبحث عن مهني».',
       body: phone(screen(`${statusBar()}
         <div class="body" style="justify-content:center;gap:14px;padding:18px">
-          <div style="text-align:center;font-weight:800;font-size:26px;color:#C2560A;font-family:Poppins">BRICOOL</div>
+          <div style="text-align:center;font-weight:800;font-size:26px;color:#E4002B;font-family:Poppins">BRICOOL</div>
+          <div class="row" style="justify-content:center;gap:6px"><span class="tag" style="border:1px solid #0A0A0A;font-size:11px;padding:4px 9px">Français</span><span class="tag" data-tap="4.4" style="background:#0A0A0A;color:#fff;font-size:11px;padding:4px 9px">العربية</span><span class="tag" style="border:1px solid #0A0A0A;font-size:11px;padding:4px 9px">English</span></div>
           <div style="text-align:center;font-weight:600;font-size:15px">مرحباً! ماذا تريد أن تفعل؟</div>
-          <div class="hero" data-tap="4.6" style="padding:16px"><div class="row"><span style="font-size:26px">🏠</span>
+          <div class="hero" data-tap="8.4" style="padding:16px"><div class="row"><span style="font-size:26px">🏠</span>
             <div class="col"><span class="b" style="font-size:15px">أبحث عن مهني</span><span style="font-size:11px">انشر طلباً واستلم عروض الأسعار</span></div></div></div>
-          <div class="hero" style="padding:16px;background:#1B2A41"><div class="row"><span style="font-size:26px">🧰</span>
+          <div class="hero" style="padding:16px;background:#0A0A0A"><div class="row"><span style="font-size:26px">🧰</span>
             <div class="col"><span class="b" style="font-size:15px">أنا مهني (حرفي، مقدّم خدمة)</span><span style="font-size:11px">استلم الطلبات القريبة مني</span></div></div></div>
           <div class="tiny" style="text-align:center">يمكنك التغيير في أي وقت من الملف.</div>
         </div>`)),
     },
+
+    // 2 ── compte
     {
+      tempo: 1.16,
       step: step(2),
       title: 'أنشئ حسابك في دقيقة',
-      say: 'أدخل رقم هاتفك، ثم اضغط على «متابعة». يصلك رمز في رسالة قصيرة: اكتبه، ثم اكتب اسمك، وضع علامة للموافقة على سياسة الخصوصية، ثم أكّد. لا حاجة لكلمة سر!',
+      say: 'أدخل رقم هاتفك، ثم اضغط على «متابعة». يصلك رمز في رسالة قصيرة: اكتبه، ثم اكتب اسمك، واختر بلديتك. وافق على سياسة الخصوصية وعلى شروط الاستخدام، ثم أكّد. لا حاجة لكلمة سر! ولا تعطِ هذا الرمز لأي أحد.',
       body: phone(
         screen(`${statusBar(true)}
-          <div style="height:200px;background:linear-gradient(180deg,#E07A2E,#C2560A);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin-top:-34px;padding-top:34px">
-            <div style="font-weight:800;font-size:28px;font-family:Poppins">BRICOOL</div><div style="font-size:11px;opacity:.9">🔧 💡 🎨 ❄️ 🧱 🪚</div></div>
+          <div style="height:200px;background:#E4002B;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;margin-top:-34px;padding-top:34px">
+            <div style="font-weight:800;font-size:30px;letter-spacing:-1px">BRICOOL</div><div style="font-size:11px">🔧 💡 🎨 ❄️ 🧱 🪚</div></div>
           <div class="body">
             <div class="h">اعثر على المهني المناسب بالقرب منك</div>
             ${field('رقم الهاتف', typed('0661 23 45 67', 1.0, 2.2), ltr)}
             ${button('متابعة', { 'data-tap': '3.8' })}
           </div>`) +
         screen(`${statusBar()}${appBar('رمز التحقق')}
-          <div class="body">
+          <div class="body" style="gap:8px">
             <div class="small">تم إرسال الرمز عبر SMS إلى <span dir="ltr">0661 23 45 67</span></div>
-            ${field('رمز من 6 أرقام', typed('482913', 5.2, 1.4), ltr)}
-            <div class="b" style="font-size:12.5px;margin-top:4px">حساب جديد</div>
-            ${field('الاسم الكامل', typed('أمين بن علي', 7.0, 1.6))}
-            <div class="row" style="align-items:flex-start;gap:8px"><span class="check" style="background:#fff"><span data-pop="9.4" style="background:#C2560A;width:16px;height:16px;border-radius:3px;display:flex;align-items:center;justify-content:center;color:#fff">✓</span></span>
-              <span class="tiny" data-tap="9.2">قرأت وأوافق على سياسة الخصوصية وعلى معالجة معطياتي الشخصية (القانون 18-07).</span></div>
-            ${button('تأكيد', { 'data-tap': '10.6' })}
-          </div>`, { 'data-in': '4.4' }),
+            ${field('رمز من 6 أرقام', typed('482913', 5.6, 1.4), ltr)}
+            ${field('الاسم الكامل', typed('أمين بن علي', 7.6, 1.4))}
+            ${field('بلديتك', typed('القبة، الجزائر', 9.4, 1.2))}
+            <div class="row" style="align-items:flex-start;gap:8px"><span class="check"><span data-pop="12.0" style="background:#E4002B;width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex:none">✓</span></span>
+              <span class="tiny" data-tap="11.8">قرأت وأوافق على سياسة الخصوصية وعلى معالجة معطياتي الشخصية (القانون 18-07).</span></div>
+            <div class="row" style="align-items:flex-start;gap:8px"><span class="check"><span data-pop="13.8" style="background:#E4002B;width:16px;height:16px;display:flex;align-items:center;justify-content:center;flex:none">✓</span></span>
+              <span class="tiny" data-tap="13.6">قرأت وأوافق على شروط الاستخدام الخاصة بالزبائن.</span></div>
+            ${button('تأكيد', { 'data-tap': '15.6' })}
+            <div class="card" data-in="18.0" style="background:#F2F2F2;padding:9px"><span class="small b" style="color:#0A0A0A">🔒 لا تعطِ هذا الرمز لأي أحد، حتى لـ BRICOOL.</span></div>
+          </div>`, { 'data-in': '4.6' }),
       ),
     },
+
+    // 3 ── accueil
     {
+      tempo: 1.38,
       step: step(3),
       title: 'اختر خدمة',
-      say: 'في الصفحة الرئيسية، اختر خدمة: سباكة، أو كهرباء، أو دهن، أو تكييف، وأكثر من أربعين خدمة أخرى. أو اضغط ببساطة على «انشر طلباً» لتصف مشكلتك.',
+      say: 'في الصفحة الرئيسية، اختر الخدمة التي تحتاجها: سباكة، أو كهرباء، أو دهن، أو تكييف، وأكثر من أربعين خدمة أخرى. اضغط على «عرض الكل» لترى القائمة الكاملة. هنا، نضغط على «سباكة».',
       body: phone(screen(`${statusBar()}
-        <div class="body" style="gap:9px">
-          <div class="big">مرحباً أمين 👋</div>
-          <div class="b" style="font-size:13.5px;margin-top:-6px">ماذا تحتاج؟</div>
-          <div class="field" style="padding:9px 12px"><span class="small">🔍 تسرّب ماء، مقبس، دهن…</span></div>
-          <div class="hero" data-in="0.6"><div class="b" style="font-size:13.5px">صف مشكلتك ونحن نتكفّل بالباقي</div>
-            <div style="font-size:10px;opacity:.92;margin:3px 0 8px">يُرسل طلبك تلقائياً إلى أقرب الحرفيين الموثّقين من منزلك.</div>
-            <div class="btn" data-tap="9.4" style="background:#fff;color:#C2560A;padding:8px">انشر طلباً</div></div>
-          <div class="row between"><span class="b" style="font-size:13px">الخدمات</span><span class="small" style="color:#C2560A;font-weight:600">عرض الكل</span></div>
-          <div class="grid">${services.slice(0, 6).map(([i, l], k) => `<div class="tile" data-pop="${(1.5 + k * 0.45).toFixed(2)}" style="font-size:11px"><span class="ico">${i}</span>${l}</div>`).join('')}</div>
-          <div class="row" style="justify-content:space-around;margin-top:2px">
-            <span class="tiny">✓ موثّقون</span><span class="tiny">★ آراء حقيقية</span><span class="tiny">💵 ادفع في النهاية</span></div>
+        <div class="body" style="gap:7px;padding:8px 14px">
+          <div><div class="tiny b" style="">مرحباً أمين</div>
+            <div style="font-size:19px;font-weight:800;line-height:1.15;letter-spacing:-.6px">ماذا تحتاج؟</div></div>
+          <div class="field" style="padding:6px 12px"><span class="small">🔍 تسرّب ماء، مقبس، دهن…</span></div>
+          <div class="hero" data-in="0.5" style="padding:9px 11px"><div class="b" style="font-size:12.5px;line-height:1.3">صف مشكلتك ونحن نتكفّل بالباقي</div>
+            <div style="font-size:9px;margin:2px 0 6px">يُرسل طلبك تلقائياً إلى أقرب الحرفيين الموثّقين من منزلك.</div>
+            <div class="btn" style="background:#fff;color:#0A0A0A;padding:5px;font-size:11.5px">＋ انشر طلباً</div></div>
+          <div class="row between" style="border-top:2px solid #0A0A0A;padding-top:6px"><span class="b" style="font-size:12px">الخدمات</span><span class="small b" data-tap="9.6" style="color:#E4002B">عرض الكل</span></div>
+          <div class="grid">${services.slice(0, 6).map(([i, l], k) => `<div class="tile" style="padding:6px 4px" ${k === 0 ? 'data-tap="13.0"' : `data-pop="${(1.2 + k * 0.6).toFixed(2)}"`}><span class="ico">${i}</span>${l}</div>`).join('')}</div>
+          <div class="row" style="gap:5px;align-items:stretch">${[['حرفيون موثّقون', 'هوية مُتحقَّق منها'], ['آراء حقيقية', 'بعد المهمة فقط'], ['ادفع في النهاية', 'نقداً بعد انتهاء العمل']]
+            .map(([t, s]) => `<div class="card" style="padding:5px;flex:1;line-height:1.3"><div class="b" style="font-size:9.5px">${t}</div><div style="font-size:8.5px;color:#555">${s}</div></div>`).join('')}</div>
         </div>${bottomNav(NAV_CLIENT_AR, 0)}`)),
     },
+
+    // 4 ── décrire (sans IA, comme en français)
     {
+      tempo: 1.4,
       step: step(4),
       title: 'صف حاجتك بكلماتك',
-      say: 'صف مشكلتك بكلماتك: بالعربية، أو بالفرنسية، أو حتى بالدارجة. المساعد الذكي يحضّر طلبك: يختار الصنف المناسب، ويكتب عنواناً واضحاً، ويقدّر درجة الاستعجال.',
+      say: 'صف مشكلتك بكلماتك: بالعربية، أو بالفرنسية، أو حتى بالدارجة. اكتب عنواناً قصيراً، واشرح ما يحدث، ثم حدّد إن كان الأمر مستعجلاً. كلما كان الوصف دقيقاً، كانت العروض عادلة.',
       body: phone(screen(`${statusBar()}${appBar('طلب جديد')}
         <div class="body">
-          <div class="card"><div class="b" style="font-size:13.5px">صف مشكلتك</div>
-            <div class="tiny" style="margin:2px 0 8px">بالعربية أو الدارجة أو الفرنسية: الذكاء الاصطناعي يحضّر طلبك.</div>
-            <div class="field" style="min-height:74px"><div class="fvalue" style="font-weight:500;font-size:12.5px">${typed('عندي تسرّب ماء تحت مغسلة المطبخ، والماء يسيل كثيراً.', 1.0, 3.6)}</div></div>
-            <div style="margin-top:8px">${button('✨ حضّر طلبي', { 'data-tap': '5.4' })}</div></div>
-          <div class="small" data-in="5.8" data-out="7.4" style="text-align:center">⏳ الذكاء الاصطناعي يحلل طلبك…</div>
-          <div class="card" data-in="7.6" style="border-color:#0E7A55">
-            <div class="tiny" style="color:#0E7A55;font-weight:700">✓ طلبك جاهز، راجعه قبل النشر.</div>
-            <div class="col" style="margin-top:6px;gap:6px">
-              ${field('الصنف', '🔧 سباكة')}${field('العنوان', 'تسرّب ماء تحت المغسلة')}${field('الاستعجال', '⚡ اليوم')}</div></div>
+          <div class="card row"><span style="font-size:22px">🔧</span><div class="col grow" style="gap:0"><span class="b" style="font-size:13px">سباكة</span><span class="tiny">الصنف</span></div><span class="small">✎</span></div>
+          ${field('العنوان', typed("تسرّب ماء تحت المغسلة", 1.2, 2.2))}
+          <div class="field" style="min-height:92px"><div class="flabel">الوصف</div><div class="fvalue" style="font-weight:500;font-size:12px">${typed('عندي تسرّب ماء تحت مغسلة المطبخ، والماء يسيل كثيراً.', 4.4, 3.8)}</div></div>
+          <div class="b" style="font-size:12px;border-top:2px solid #0A0A0A;padding-top:6px">الاستعجال</div>
+          <div class="row" style="gap:6px;flex-wrap:wrap">
+            <span data-tap="9.6" style="position:relative"><span class="tag" style="border:1px solid #0A0A0A;font-size:11px;padding:5px 9px">⚡ اليوم</span>
+              <span class="tag hot" data-in="9.8" style="position:absolute;right:0;top:0;white-space:nowrap;border:1px solid #E4002B;font-size:11px;padding:5px 9px">⚡ اليوم</span></span>
+            <span class="tag" style="border:1px solid #0A0A0A;font-size:11px;padding:5px 9px">هذا الأسبوع</span></div>
         </div>`)),
     },
+
+    // 5 ── photos, position, publier
     {
+      tempo: 1.17,
       step: step(5),
       title: 'أضف صوراً وانشر',
-      say: 'أضف حتى أربع صور: هكذا يسهل على الحرفي أن يعطيك سعراً عادلاً. التطبيق يحدّد موقعك، ويمكنك أيضاً طلب تقدير للسعر. ثم اضغط على «نشر الطلب».',
+      say: 'أضف حتى أربع صور: هكذا يسهل على الحرفي أن يعطيك سعراً عادلاً. التطبيق يحدّد موقعك، ويمكنك أن تحدّد ميزانيتك. ثم اضغط على «نشر الطلب». هذا مجاني.',
       body: phone(screen(`${statusBar()}${appBar('طلب جديد')}
         <div class="body">
-          <div class="b" style="font-size:12.5px">الصور (2/4)</div>
+          <div class="b" style="font-size:12px">الصور (2/4)</div>
           <div class="row" style="gap:8px">
             <div class="photo" data-pop="1.0" style="width:64px;height:64px">🚰</div>
-            <div class="photo" data-pop="1.7" style="width:64px;height:64px;background:linear-gradient(135deg,#b3c7d6,#6d8ea8)">💧</div>
-            <div class="photo" data-tap="0.6" style="width:64px;height:64px;background:#fff;border:1.5px dashed #C2560A;color:#C2560A;font-size:12px;font-weight:700">＋ إضافة</div></div>
-          <div class="card" data-in="3.4"><div class="row"><span style="font-size:20px">📍</span><div class="col">
-            <span class="b" style="font-size:12.5px">موقعك</span><span class="tiny" style="color:#0E7A55;font-weight:600">تم تحديد الموقع (الدقة ± 12 م)</span></div></div></div>
-          ${button('💡 تقدير السعر بالذكاء الاصطناعي', { 'data-in': '5.2' }, 'ghost')}
-          <div class="card" data-in="6.6"><div class="tiny">سعر تقريبي</div><div class="price"><span dir="ltr">2 500 – 4 500</span> دج</div>
-            <div class="tiny">بناءً على العروض المقبولة في التطبيق</div></div>
+            <div class="photo" data-pop="1.7" style="width:64px;height:64px;background:#D2DCE3">💧</div>
+            <div class="photo" data-tap="0.6" style="width:64px;height:64px;background:#fff;border:1.5px dashed #0A0A0A;color:#0A0A0A;font-size:11px;font-weight:700">＋ إضافة</div></div>
+          <div class="card" data-in="5.6"><div class="row"><span style="font-size:20px">📍</span><div class="col">
+            <span class="b" style="font-size:12px">موقعك</span><span class="tiny" style="color:#0E7A55;font-weight:600">تم تحديد الموقع (الدقة ± 12 م)</span></div></div></div>
+          <div class="row" style="gap:8px"><div class="grow">${field('أدنى ميزانية (دج)', typed('2 500', 7.8, 0.7))}</div><div class="grow">${field('أقصى ميزانية (دج)', typed('4 500', 8.7, 0.7))}</div></div>
           <div class="grow"></div>
-          ${button('نشر الطلب', { 'data-tap': '10.0' })}
+          ${button('نشر الطلب', { 'data-tap': '11.6' })}
         </div>
-        <div class="toast" data-in="10.6">✓ تم نشر الطلب! أُرسل إلى أقرب الحرفيين منك.</div>`)),
+        <div class="toast" data-in="12.2">✓ تم نشر الطلب! أُرسل إلى أقرب الحرفيين منك.</div>`)),
     },
+
+    // 6 ── envoi aux plus proches
     {
       step: step(6),
       title: 'يُرسل طلبك إلى أقرب 5 مهنيين',
@@ -146,7 +165,7 @@ export default {
       body: `
         <div style="position:relative;width:440px;height:440px" dir="ltr">
           ${[420, 300, 180].map((d, k) => `<div data-pop="${0.2 + k * 0.3}" style="position:absolute;left:${220 - d / 2}px;top:${220 - d / 2}px;width:${d}px;height:${d}px;border-radius:50%;border:2px dashed rgba(255,255,255,.45)"></div>`).join('')}
-          <div data-pop="0.4" style="position:absolute;left:180px;top:180px;width:80px;height:80px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;box-shadow:0 8px 24px rgba(0,0,0,.25)">🏠<span style="font-size:12px;font-weight:700;color:#C2560A">أنت</span></div>
+          <div data-pop="0.4" style="position:absolute;left:180px;top:180px;width:80px;height:80px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;box-shadow:0 8px 24px rgba(0,0,0,.25)">🏠<span style="font-size:12px;font-weight:700;color:#E4002B">أنت</span></div>
           ${[
             ['ك', '#1B6FA8', 70, 60, '1,2 كم', 1.6], ['ي', '#7B3FA0', 320, 40, '1,8 كم', 2.2], ['س', '#0E7A55', 360, 240, '2,4 كم', 2.8],
             ['ن', '#B23C0A', 250, 360, '3,1 كم', 3.4], ['ر', '#3F51B5', 30, 280, '3,9 كم', 4.0],
@@ -155,6 +174,8 @@ export default {
               ${avatar(ini, c, 52)}<span class="pill" style="padding:3px 9px;font-size:11.5px" dir="rtl">✓ ${km}</span></div>`).join('')}
         </div>`,
     },
+
+    // 7 ── comparer les devis
     {
       step: step(7),
       title: 'استلم العروض وقارن بينها',
@@ -168,17 +189,21 @@ export default {
           ${quote('س', '#0E7A55', 'سمير ت.', 4, 9, 21, '3 200 دج', '3 أيام', 'متاح يوم الخميس', 4.4)}
         </div>`)),
     },
+
+    // 8 ── profil du professionnel
     {
+      tempo: 1.22,
       step: step(8),
       title: 'تعرّف على المهني',
-      say: 'اضغط على «عرض الملف» لتعرف كل شيء: هويته الموثّقة من فريق بريكول، وسنوات خبرته، وصور أعماله، وآراء الزبائن الحقيقيين.',
+      say: 'اضغط على «عرض الملف» لتعرف كل شيء: هويته الموثّقة من فريق بريكول، وسنوات خبرته، وصور أعماله، وآراء الزبائن الحقيقيين. أعجبك؟ اضغط على القلب لتحتفظ به في المفضلين.',
       body: phone(screen(`${statusBar()}${appBar('ملف الحرفي')}
+        <div data-tap="13.4" style="position:absolute;left:16px;top:43px;font-size:20px;line-height:26px;width:24px;height:26px">♡<span data-pop="13.6" style="position:absolute;inset:0;color:#E4002B">♥</span></div>
         <div class="body"><div class="scroller" data-scroll="6.5,2.5,190">
           <div class="col" style="align-items:center;gap:6px">${avatar('ك', '#1B6FA8', 70)}
             <div class="h">كريم بوزيد</div><div class="small">سبّاك · الجزائر · عضو منذ 2025</div>
             <div class="row" style="gap:6px"><span data-pop="1.2">${verified('موثّق من BRICOOL')}</span><span class="tag" data-pop="1.6">مهني مصرّح</span></div></div>
           <div class="row" style="justify-content:space-around" data-in="2.4">
-            ${[['4,9', 'التقييم'], ['32', 'الآراء'], ['120', 'المهام'], ['12', 'سنوات الخبرة']].map(([v, l]) => `<div class="col" style="align-items:center;gap:0"><span class="b" style="font-size:15px;color:#C2560A">${v}</span><span class="tiny">${l}</span></div>`).join('')}</div>
+            ${[['4,9', 'التقييم'], ['32', 'الآراء'], ['120', 'المهام'], ['12', 'سنوات الخبرة']].map(([v, l]) => `<div class="col" style="align-items:center;gap:0"><span class="b" style="font-size:15px;color:#E4002B">${v}</span><span class="tiny">${l}</span></div>`).join('')}</div>
           <div class="b" style="font-size:13px">الأعمال المنجزة (6)</div>
           <div class="row" style="gap:6px" data-in="3.6">
             <div class="photo" style="flex:1;height:70px">🛁</div><div class="photo" style="flex:1;height:70px;background:linear-gradient(135deg,#d7ccc8,#8d6e63)">🚿</div><div class="photo" style="flex:1;height:70px;background:linear-gradient(135deg,#c5cae9,#7986cb)">🚰</div></div>
@@ -190,6 +215,8 @@ export default {
           ${button('قبول هذا العرض')}
         </div></div>`)),
     },
+
+    // 9 ── accepter et discuter
     {
       step: step(9),
       title: 'اقبل العرض وتحدّث معه',
@@ -202,37 +229,71 @@ export default {
             <div class="b" style="font-size:13.5px;margin-bottom:6px">قبول هذا العرض بمبلغ 3 500 دج؟</div>
             <div class="small">سيتم رفض العروض الأخرى ومشاركة معلوماتك مع هذا الحرفي.</div>
             <div class="row" style="justify-content:flex-end;gap:14px;margin-top:12px"><span class="small b">إلغاء</span>
-              <span class="b" data-tap="4.0" style="color:#C2560A;font-size:12.5px">تأكيد</span></div></div></div>`) +
+              <span class="b" data-tap="4.0" style="color:#E4002B;font-size:12.5px">تأكيد</span></div></div></div>`) +
         screen(`${statusBar()}${appBar('كريم ب.')}
           <div class="body" style="justify-content:flex-end;gap:8px">
             <div class="sys" data-in="5.2">✓ تم قبول العرض · تمت مشاركة معلومات الاتصال</div>
             <div class="bubble them" data-in="6.2">السلام عليكم أمين، يمكنني المرور غداً على الساعة العاشرة. هل يناسبك؟</div>
             <div class="bubble me" data-in="8.0">ممتاز، إلى الغد! العمارة في الطابق الثالث.</div>
             <div class="bubble them" data-in="9.6">حسناً، سأحضر قطع الغيار. 👍</div>
-            <div class="field row" style="padding:8px 12px"><span class="small grow">رسالتك…</span><span style="color:#C2560A;display:inline-block;transform:scaleX(-1)">➤</span></div>
+            <div class="field row" style="padding:8px 12px"><span class="small grow">رسالتك…</span><span style="color:#E4002B;display:inline-block;transform:scaleX(-1)">➤</span></div>
           </div>`, { 'data-in': '4.6' }),
       ),
     },
+
+    // 10 ── jour J : arrivée et travail effectué
     {
+      tempo: 1.28,
       step: step(10),
-      title: 'يوم التدخل: تدفع في النهاية',
-      say: 'حدّدا الموعد معاً في صفحة المهمة. يأتي الحرفي، وينجز العمل، ثم يعلن انتهاءه. وتدفع في النهاية فقط، نقداً، بعد انتهاء العمل. لا دفع مسبق.',
+      title: 'يوم الموعد: تعرف متى يصل الحرفي',
+      say: 'حدّدا الموعد معاً في صفحة المهمة. في اليوم المحدد، يؤكد الحرفي وصوله أمام منزلك، ويصلك إشعار. عندما ينتهي، اضغط على «تم إنجاز العمل». هناك مشكلة، أو لم يأتِ أحد؟ أخبرنا أيضاً: فريق بريكول يتحقق. بدون رد خلال ثمانٍ وأربعين ساعة، يُعتبر العمل منجزاً.',
       body: phone(screen(`${statusBar()}${appBar('المهمة')}
         <div class="body">
-          <div class="card"><div class="b" style="font-size:13.5px">تسرّب ماء تحت المغسلة</div>
-            <div class="row" style="gap:8px;margin-top:6px">${avatar('ك', '#1B6FA8', 30)}<span class="small">كريم ب. · <b style="color:#C2560A">3 500 دج</b></span></div></div>
-          <div class="card" data-in="0.8"><div class="tiny">الموعد</div><div class="b" style="font-size:13.5px">📅 غداً · 10:00</div>
-            <div class="tiny" style="color:#0E7A55;font-weight:600">✓ الموعد مؤكد من الطرفين</div></div>
-          <div class="card">
-            ${[['مؤكدة', 1.8], ['قيد التنفيذ', 3.4], ['منتهية', 5.0]].map(([l, t]) => `
-              <div class="row" style="gap:8px;padding:3px 0"><span data-pop="${t}" style="width:18px;height:18px;border-radius:50%;background:#0E7A55;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center">✓</span><span class="b" style="font-size:12.5px">${l}</span></div>`).join('')}</div>
-          <div class="grow"></div>
-          ${button('💵 دفعت نقداً', { 'data-tap': '8.2', 'data-in': '6.4' }, 'ok')}
-          <div class="tiny" data-in="9.0" style="text-align:center">تم التصريح بالدفع، في انتظار تأكيد الحرفي.</div>
+          <div class="card"><div class="b" style="font-size:13px">تسرّب ماء تحت المغسلة</div>
+            <div class="row" style="gap:8px;margin-top:6px">${avatar('ك', '#1B6FA8', 30)}<span class="small">كريم ب. · <b style="color:#E4002B">3 500 دج</b></span></div></div>
+          <div class="card" data-in="0.8"><div class="tiny">الموعد</div><div class="b" style="font-size:13px">📅 غداً · 10:00</div>
+            <div class="tiny" style="color:#0E7A55;font-weight:600">✓ الموعد مؤكد من الطرفين</div>
+            <div class="tiny" data-in="6.0" style="color:#0E7A55;font-weight:700">📍 وصل الحرفي إلى المكان: 09:58</div></div>
+          <div class="card" data-in="8.6"><div class="b" style="font-size:12.5px">هل تم إنجاز العمل؟</div>
+            <div class="tiny" style="margin:3px 0 8px">بدون رد خلال 48 ساعة، سيُعتبر العمل منجزاً.</div>
+            <div class="col" style="gap:6px">${button('تم إنجاز العمل', { 'data-tap': '10.4', style: 'padding:8px' })}
+              ${button('لم يُنجز العمل', { style: 'padding:8px' }, 'ghost')}
+              ${button('الحرفي لم يأتِ', { style: 'padding:8px' }, 'ghost')}</div></div>
+          <div class="tiny" data-in="11.0" style="color:#0E7A55;font-weight:700">✓ تم إنجاز العمل، بتأكيد من الزبون.</div>
         </div>`)),
     },
+
+    // 11 ── paiement et empreinte
     {
+      tempo: 1.28,
       step: step(11),
+      title: 'تدفع في النهاية، ببصمتك',
+      say: 'تدفع في النهاية فقط، نقداً، بعد انتهاء العمل. لا دفع مسبق. اضغط على «دفعت نقداً»، ثم ضع إصبعك: لا أحد يستطيع أن يؤكد مكانك. ومن حسابك، يمكنك أيضاً قفل التطبيق ببصمتك.',
+      body: phone(
+        screen(`${statusBar()}${appBar('المهمة')}
+          <div class="body">
+            <div class="card"><div class="b" style="font-size:13px">تسرّب ماء تحت المغسلة</div>
+              <div class="row" style="gap:8px;margin-top:6px">${avatar('ك', '#1B6FA8', 30)}<span class="small">كريم ب.</span></div></div>
+            <div class="card"><div class="tiny">المبلغ</div><div class="price" style="font-size:22px">3 500 دج</div>
+              <div class="tiny" style="color:#0E7A55;font-weight:700">✓ تم إنجاز العمل</div></div>
+            ${button('💵 دفعت نقداً', { 'data-tap': '6.4' })}
+            <div class="tiny" data-in="10.8" style="text-align:center;font-weight:700">تم التصريح بالدفع، في انتظار تأكيد مقدّم الخدمة.</div>
+          </div>
+          ${fingerSheet('أكّد الدفع ببصمتك', 'تم التعرّف', 7.0, 8.8)}`) +
+        screen(`${statusBar()}${appBar('حسابي', { back: false })}
+          <div class="body">
+            <div class="b" style="font-size:12px;border-top:2px solid #0A0A0A;padding-top:6px">الإعدادات</div>
+            <div class="row"><span>🌐</span><span class="b grow" style="font-size:12.5px">اللغة</span><span class="tag" style="border:1px solid #0A0A0A">FR · ع · EN</span></div>
+            <div class="card row" data-tap="16.0">${fingerprint(30, '#0A0A0A')}<div class="col grow" style="gap:1px"><span class="b" style="font-size:12.5px">القفل بالبصمة</span><span class="tiny">تبقى البصمة في هاتفك: لا يستلمها BRICOOL أبداً.</span></div>
+              <span style="position:relative;width:34px;height:20px;border-radius:12px;background:#CFCFCF;flex:none"><span style="position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff"></span>
+                <span data-in="16.3" style="position:absolute;inset:0;border-radius:12px;background:#E4002B"><span style="position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff"></span></span></span></div>
+          </div>${bottomNav(NAV_CLIENT_AR, 4)}`, { 'data-in': '14.0' }),
+      ),
+    },
+
+    // 12 ── avis
+    {
+      step: step(12),
       title: 'قيّم المهني',
       say: 'وأخيراً، قيّم الحرفي واترك تعليقاً. رأيك يساعد الزبائن الآخرين على حسن الاختيار. لا يمكن ترك رأي إلا للزبائن الذين تعاملوا معه فعلاً.',
       body: phone(screen(`${statusBar()}${appBar('تقييم الحرفي')}
@@ -245,6 +306,8 @@ export default {
         </div>
         <div class="toast" data-in="7.2">✓ شكراً على تقييمك!</div>`)),
     },
+
+    // 13 ── conclusion
     {
       title: 'BRICOOL باختصار',
       say: 'مع بريكول، الأمر بسيط: حرفيون موثّقون، وعروض أسعار مجانية، وآراء حقيقية، والدفع في النهاية. حمّل بريكول اليوم، فهو مجاني للزبائن!',
@@ -256,7 +319,7 @@ export default {
               ['⭐', 'آراء حقيقية', 'بعد مهمة حقيقية فقط'], ['💵', 'ادفع في النهاية', 'نقداً بعد انتهاء العمل']]
               .map(([i, t, s], k) => `<div class="li" data-in="${0.4 + k * 0.9}"><span class="ico">${i}</span><div>${t}<small>${s}</small></div></div>`).join('')}
           </div>
-          <div class="pill" data-pop="5.2" style="font-size:19px;padding:13px 24px;background:#1F1A17;color:#fff">📲 حمّل BRICOOL</div>
+          <div class="pill" data-pop="5.2" style="font-size:19px;padding:13px 24px;background:#0A0A0A;color:#fff">📲 حمّل BRICOOL</div>
           <div style="color:#fff;font-weight:700;font-size:16px" data-in="6">مجاني للزبائن</div>
         </div>`,
     },

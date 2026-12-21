@@ -6,16 +6,19 @@ const FONTS = path.resolve(import.meta.dirname, '../../../mobile_ia/assets/fonts
 const font = (file, weight) =>
   `@font-face{font-family:Poppins;font-weight:${weight};src:url("${pathToFileURL(path.join(FONTS, file)).href}")}`;
 
+/** Espace insécable avant ? ! : » et après « : jamais de signe seul au début d'une ligne. */
+const tidy = (html) => html.replace(/ (?=[?!:»])/g, '\u00a0').replace(/« /g, '«\u00a0');
+
 export function buildPage({ theme, scenes }) {
   const css = `
 ${font('Poppins-Regular.ttf', 400)}${font('Poppins-Medium.ttf', 500)}${font('Poppins-SemiBold.ttf', 600)}
 ${font('Poppins-Bold.ttf', 700)}${font('Poppins-ExtraBold.ttf', 800)}
-:root{--brand:${theme.brand};--brand2:${theme.brand2};--ink:#1F1A17;--muted:#5E554E;--line:#EDE5DC;--bg:#FAF7F3;
+:root{--brand:${theme.brand};--brand2:${theme.brand2};--ink:#0A0A0A;--muted:#555555;--line:#D9D9D9;--bg:#FFFFFF;
   --ok:#0E7A55;--star:#F2A516}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:540px;height:960px;overflow:hidden;background:#000;font-family:Poppins,"Segoe UI Emoji","Segoe UI Symbol",sans-serif;color:var(--ink)}
 .scene{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
-  background:radial-gradient(120% 80% at 50% 0%,var(--brand2) 0%,var(--brand) 55%,${theme.deep} 100%)}
+  background:var(--brand)}
 .scene.on{display:flex}
 .top{width:100%;padding:26px 28px 0;color:#fff}
 .brandrow{display:flex;align-items:center;justify-content:space-between}
@@ -54,7 +57,7 @@ h1{font-size:25px;line-height:1.2;font-weight:800;margin-top:12px;min-height:60p
 .b{font-weight:700}.h{font-size:15px;font-weight:800}.big{font-size:20px;font-weight:800}
 .avatar{border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
 .verified{background:#E3F4EC;color:var(--ok);font-size:9.5px;font-weight:700;border-radius:99px;padding:2px 7px}
-.tag{display:inline-block;background:#F3EDE6;color:var(--muted);font-size:9.5px;font-weight:600;border-radius:99px;padding:2px 8px}
+.tag{display:inline-block;white-space:nowrap;background:#F3EDE6;color:var(--muted);font-size:9.5px;font-weight:600;border-radius:99px;padding:2px 8px}
 .tag.hot{background:#FDE7DA;color:#B23C0A}
 .stars{color:var(--star);letter-spacing:1px}.stars .off{color:#DDD}
 .price{font-size:17px;font-weight:800;color:var(--app)}
@@ -74,7 +77,7 @@ h1{font-size:25px;line-height:1.2;font-weight:800;margin-top:12px;min-height:60p
 .caret{display:inline-block;width:2px;height:14px;background:var(--app);vertical-align:-2px;margin-left:1px}
 .dialog{position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
 .dialog .card{width:100%;padding:16px}
-.toast{position:absolute;left:12px;right:12px;bottom:70px;background:#1F1A17;color:#fff;border-radius:12px;padding:10px 12px;font-size:11px;z-index:25}
+.toast{position:absolute;left:12px;right:12px;bottom:70px;background:#0A0A0A;color:#fff;border-radius:12px;padding:10px 12px;font-size:11px;z-index:25}
 .notif{position:absolute;left:10px;right:10px;top:40px;background:rgba(255,255,255,.96);color:var(--ink);border-radius:18px;padding:11px 12px;
   box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:26}
 .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);border:3px solid rgba(255,255,255,.95);
@@ -85,6 +88,24 @@ h1{font-size:25px;line-height:1.2;font-weight:800;margin-top:12px;min-height:60p
 .list{display:flex;flex-direction:column;gap:12px;width:440px}
 .li{background:rgba(255,255,255,.95);border-radius:18px;padding:14px 16px;display:flex;gap:14px;align-items:center;font-size:15px;font-weight:600}
 .li .ico{font-size:28px}.li small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+
+/* style suisse de l'app (mobile_ia/lib/theme.dart) : blanc, noir, rouge vif, angles droits, traits noirs */
+.btn,.field,.card,.hero,.tile,.photo,.toast,.bubble.me,.bubble.them,.pill,.sub,.li,.tag,.verified,.chip,.sys,.check{border-radius:0}
+h1{font-weight:800;letter-spacing:-.6px}
+.card,.field{border:1.5px solid var(--ink);box-shadow:none}
+.btn{letter-spacing:.2px}.btn.ghost{color:var(--ink);border:1.5px solid var(--ink)}
+.appbar{border-bottom:1.5px solid var(--ink);font-weight:800;letter-spacing:-.3px}
+.hero{background:var(--app)}
+.tile{background:#F2F2F2;border:none}
+.tag{background:#F2F2F2;color:#0A0A0A}.tag.hot{background:#E4002B;color:#fff}.sys{background:#F2F2F2}
+.bitem.on{background:#F2F2F2}
+.photo{background:#E6E6E6}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:20px 18px 26px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+${theme.brand === '#0A0A0A' ? `
+/* fond noir (pro) : un filet gris détache le téléphone et les sous-titres du fond */
+.phone{box-shadow:0 0 0 2px #6B6B6B}
+.sub{background:#1C1C1C;border:1px solid #6B6B6B}
+` : ''}
 ${theme.rtl ? `
 /* arabe : police avec lettres arabes, lecture de droite à gauche ; le logo reste en Poppins */
 html,body{font-family:"Segoe UI",Tahoma,"Segoe UI Emoji",sans-serif}
@@ -93,8 +114,7 @@ html,body{font-family:"Segoe UI",Tahoma,"Segoe UI Emoji",sans-serif}
 h1{line-height:1.35;font-size:26px}
 .sub{font-size:18px;line-height:1.5}
 .back{display:inline-block;transform:scaleX(-1)}
-.bubble.me{border-bottom-right-radius:14px;border-bottom-left-radius:4px}
-.bubble.them{border-bottom-left-radius:14px;border-bottom-right-radius:4px}` : ''}
+` : ''}
 `;
 
   const body = scenes
@@ -104,9 +124,9 @@ h1{line-height:1.35;font-size:26px}
   <div class="top">
     <div class="brandrow"><div class="logo">BRI<span>COOL</span>${theme.suffix ? ` <small style="font-weight:600;font-size:13px">${theme.suffix}</small>` : ''}</div>
       ${s.step ? `<div class="chip">${s.step}</div>` : '<div></div>'}</div>
-    <h1>${s.title || ''}</h1>
+    <h1>${tidy(s.title || '')}</h1>
   </div>
-  <div class="center">${s.body}</div>
+  <div class="center">${tidy(s.body)}</div>
   <div class="subs"><div class="sub" data-sub></div></div>
   <div class="ripple"></div>
 </section>`,
@@ -117,12 +137,13 @@ h1{line-height:1.35;font-size:26px}
 <script>${ENGINE}</script></body></html>`;
 }
 
-// Moteur exécuté dans le navigateur : seek(i, t, sousTitres) dessine la scène i à l'instant t.
+// Moteur exécuté dans le navigateur : seek(i, t, sousTitres, tempo) dessine la scène i à l'instant t (tempo > 1 : gestes ralentis).
 const ENGINE = `
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
 let current = -1;
-window.seek = (i, t, subs) => {
+window.seek = (i, clock, subs, tempo = 1) => {
+  const t = clock / tempo; // gestes au rythme de la voix ; les sous-titres suivent l'horloge réelle
   if (i !== current) {
     document.querySelectorAll('.scene').forEach((s, k) => s.classList.toggle('on', k === i));
     current = i;
@@ -174,8 +195,8 @@ window.seek = (i, t, subs) => {
   }
   const sub = sc.querySelector('[data-sub]');
   const list = subs || [];
-  const chunk = list.find((c) => t >= c.start && t < c.end) || (list.length && t >= list[0].start ? list[list.length - 1] : null);
-  sub.textContent = chunk ? chunk.text : '';
+  const chunk = list.find((c) => clock >= c.start && clock < c.end) || (list.length && clock >= list[0].start ? list[list.length - 1] : null);
+  sub.textContent = chunk ? chunk.text.replace(/ (?=[?!:»])/g, '\u00a0').replace(/« /g, '«\u00a0') : '';
   sub.parentElement.style.visibility = chunk ? 'visible' : 'hidden';
 };
 `;

@@ -36,7 +36,7 @@ export const field = (label, value = '', attrs = {}) => `
 export const typed = (text, at, dur) =>
   `<span data-type="${at}" data-dur="${dur}" data-text="${esc(text)}"></span><span class="caret" data-in="${at}" data-out="${at + dur + 0.6}"></span>`;
 
-export const avatar = (initials, color = '#C2560A', size = 40) =>
+export const avatar = (initials, color = '#E4002B', size = 40) =>
   `<div class="avatar" style="width:${size}px;height:${size}px;background:${color};font-size:${size * 0.38}px">${esc(initials)}</div>`;
 
 export const verified = (label = 'Vérifié') => `<span class="verified nowrap">✓ ${label}</span>`;
@@ -57,6 +57,21 @@ export const NAV_PRO = [['🧰', 'Travaux'], ['🧾', 'Mes devis'], ['💬', 'Me
 // mêmes onglets en arabe (textes de l'app, mobile_ia/lib/l10n.dart)
 export const NAV_CLIENT_AR = [['🏠', 'الرئيسية'], ['📋', 'طلباتي'], ['💬', 'الرسائل'], ['🗂️', 'المهام'], ['👤', 'حسابي']];
 export const NAV_PRO_AR = [['🧰', 'الأشغال'], ['🧾', 'عروضي'], ['💬', 'الرسائل'], ['🗂️', 'المهام'], ['👤', 'حسابي']];
+
+/** Empreinte digitale dessinée (l'emoji n'existe pas partout). */
+export const fingerprint = (size = 64, color = '#E4002B') => `
+  <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="${color}" stroke-width="3.4" stroke-linecap="round" style="flex:none">
+    <path d="M14 18a25 25 0 0 1 36 0"/><path d="M9 38v-4a23 23 0 0 1 46 0v6"/><path d="M15.500 47c1.500-4 2-8 2-13a14.500 14.500 0 0 1 29 0c0 6-.5 11-2 16"/>
+    <path d="M24 54c3-6 3.500-13 3.500-20a4.500 4.500 0 0 1 9 0c0 8-1 15-3.500 21"/></svg>`;
+
+/** Fenêtre « posez votre doigt » du téléphone : s'ouvre à `at`, le doigt se pose à `touch`, puis elle se ferme. */
+export const fingerSheet = (text, okText, at, touch) => `
+  <div data-in="${at}" data-out="${touch + 1.5}" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:22">
+    <div class="sheet"><div class="b" style="font-size:14px;font-family:Poppins">BRICOOL</div><div class="small" style="font-size:11.5px">${text}</div>
+      <div data-tap="${touch}" style="position:relative;width:70px;height:70px;margin-top:6px">
+        <div data-out="${touch + 0.35}" style="position:absolute;inset:0">${fingerprint(70, '#0A0A0A')}</div>
+        <div data-in="${touch + 0.35}" style="position:absolute;inset:0">${fingerprint(70, '#0E7A55')}</div></div>
+      <div class="small b" data-in="${touch + 0.4}" style="color:#0E7A55">✓ ${okText}</div></div></div>`;
 
 /** Un écran de l'app (calque) qui peut apparaître / disparaître dans le téléphone. */
 export const screen = (inner, attrs = {}) => `<div${a({ ...attrs, cls: `screen ${attrs.cls || ''}` })}>${inner}</div>`;

@@ -44,7 +44,7 @@ if (human) {
 const plan = video.scenes.map((s, i) => {
   const voice = wavSeconds(path.join(voiceDir, `${id(i)}.wav`));
   const at = s.voiceAt ?? 0; // la voix peut commencer plus tard (ex. laisser entendre la sonnerie)
-  const duration = Math.max(at + voice + (s.pause ?? 0.9), lastEvent(s.body) + 1.0, s.min ?? 0);
+  const duration = Math.max(at + voice + (s.pause ?? 0.9), lastEvent(s.body) * (s.tempo ?? 1) + 1.0, s.min ?? 0);
   // la voix lit « Bricool » (sinon elle épelle B-R-I…), les sous-titres écrivent BRICOOL
   // (en arabe, la voix lit « بريكول » : les sous-titres écrivent aussi BRICOOL)
   const subs = subtitles((s.subs ?? s.say).replace(/Bricool|بريكول/g, 'BRICOOL'), voice)
@@ -62,10 +62,20 @@ const page = await browser.newPage({ viewport: { width: 540, height: 960 }, devi
 await page.goto(pathToFileURL(htmlFile).href);
 await page.evaluate(() => document.fonts.ready);
 
+if (process.argv.includes('--gestes')) { // contrôle : quelle phrase est dite à chaque appui du doigt ?
+  for (const [i, p] of plan.entries()) {
+    const taps = await page.$$eval(`#sc${i} [data-tap]`, (els) => els.map((e) => [parseFloat(e.dataset.tap), e.textContent.trim().replace(/\s+/g, ' ').slice(0, 34)]));
+    console.log(`\n${i} (${p.voice.toFixed(1)} s)`, p.subs.map((c) => `${c.start.toFixed(1)}: ${c.text}`).join(' | '));
+    for (const [t, label] of taps) console.log(`   appui ${(t * (video.scenes[i].tempo ?? 1)).toFixed(1)}  ${label}`);
+  }
+  await browser.close();
+  process.exit(0);
+}
+
 if (stills) {
   for (const [i, p] of plan.entries()) {
     const at = video.scenes[i].still ?? Math.min(p.duration - 0.2, Math.max(1.5, p.duration * 0.7));
-    await page.evaluate(([i, t, subs]) => window.seek(i, t, subs), [i, at, p.subs]);
+    await page.evaluate(([i, t, subs, tempo]) => window.seek(i, t, subs, tempo), [i, at, p.subs, video.scenes[i].tempo]);
     await page.screenshot({ path: path.join(work, `still-${id(i)}.png`) });
   }
   await browser.close();
@@ -82,7 +92,7 @@ let frames = 0;
 for (const [i, p] of plan.entries()) {
   const n = Math.round(p.duration * FPS);
   for (let f = 0; f < n; f++) {
-    await page.evaluate(([i, t, subs]) => window.seek(i, t, subs), [i, f / FPS, p.subs]);
+    await page.evaluate(([i, t, subs, tempo]) => window.seek(i, t, subs, tempo), [i, f / FPS, p.subs, video.scenes[i].tempo]);
     const jpg = await page.screenshot({ type: 'jpeg', quality: 92 });
     if (!enc.stdin.write(jpg)) await new Promise((r) => enc.stdin.once('drain', r));
     if (++frames % 150 === 0) process.stdout.write(`\r  images ${frames} / ${Math.round(total * FPS)}`);
