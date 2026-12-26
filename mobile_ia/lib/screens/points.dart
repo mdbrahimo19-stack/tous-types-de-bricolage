@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
+import '../app_lock.dart';
 import '../l10n.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -240,6 +241,11 @@ class _CardPayCardState extends State<_CardPayCard> with WidgetsBindingObserver 
 
   Future<void> _pay() async {
     setState(() => _busy = true);
+    if (!await confirmPayment(context, amount: money(context, widget.p['amount_due_da']))) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
+    if (!mounted) return;
     Uri? url;
     final ok = await runAction(context, () async {
       final r = (await context.api.post('/api/provider/payments/card/')) as Map;
@@ -351,6 +357,11 @@ class _PayCardState extends State<_PayCard> {
       return;
     }
     setState(() => _sending = true);
+    if (!await confirmPayment(context)) {
+      if (mounted) setState(() => _sending = false);
+      return;
+    }
+    if (!mounted) return;
     final ok = await runAction(context, () async {
       await context.api.upload('/api/provider/payments/',
           fileField: 'screenshot', file: file, fields: {'reference': _reference.text.trim()});

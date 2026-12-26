@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -19,6 +20,13 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
 }
+
+// Adresse du serveur donnée à la compilation (--dart-define=API_URL=…, transmise en base64 par Flutter).
+// Serveur en https:// (version publique) : Android refuse alors toute connexion non chiffrée.
+val apiUrl = (project.findProperty("dart-defines") as String? ?: "").split(",").filter { it.isNotEmpty() }
+    .map { String(Base64.getDecoder().decode(it)) }
+    .firstOrNull { it.startsWith("API_URL=") }?.removePrefix("API_URL=") ?: ""
+val allowCleartext = !apiUrl.startsWith("https://")
 
 android {
     namespace = "dz.ttb.ttb_mobile"
@@ -46,6 +54,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["allowCleartext"] = allowCleartext.toString()
     }
 
     // Deux applications installables côte à côte (flutter build apk --flavor client|pro).

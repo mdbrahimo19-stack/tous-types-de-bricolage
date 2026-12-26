@@ -68,6 +68,9 @@ SITE_TEXT_EN = {
               "the team validates your account."},
         {"q": "Is my data protected?",
          "a": "Yes, in accordance with Law 18-07. Your number is only shared once a quote is accepted."},
+        {"q": "Is my account protected if someone takes my phone?",
+         "a": "In your Profile, you can require your fingerprint (or your phone's code) every time BRICOOL opens. "
+              "Every points payment asks for it too. Your fingerprint stays on your phone: BRICOOL never receives it."},
     ],
     "privacy": "Privacy policy", "legal_label": "Legal information",
     "terms_client": "Client terms", "terms_pro": "Professional terms",

@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
 import 'api/api_client.dart';
+import 'app_lock.dart';
 import 'config.dart';
 import 'flavor.dart';
 import 'l10n.dart';
@@ -141,6 +142,8 @@ class TtbApp extends StatelessWidget {
       ],
       // orange (BRICOOL) ou bleu nuit (BRICOOL Pro), police Poppins : voir theme.dart
       theme: buildAppTheme(),
+      // verrouillage facultatif par empreinte, au-dessus de tous les écrans
+      builder: (context, child) => AppLockGate(child: child ?? const SizedBox.shrink()),
       // la clé force un nouvel arbre de navigation à la connexion / déconnexion
       home: session.initializing
           ? const _StartupScreen()

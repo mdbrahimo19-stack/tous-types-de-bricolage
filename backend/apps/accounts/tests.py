@@ -132,6 +132,9 @@ class OTPAuthFlowTests(TestCase):
             self.assertContains(page, f"/conditions-clients/#{lang}")
             self.assertContains(page, f"/conditions-professionnels/#{lang}")
             self.assertContains(page, arrival)
+        self.assertContains(self.client.get("/"), "Mon compte est-il protégé")
+        self.assertContains(self.client.get("/?lang=ar"), "هل حسابي محمي")
+        self.assertContains(self.client.get("/?lang=en"), "Is my account protected")
 
     def test_landing_site_in_english(self):
         from .models import SiteText

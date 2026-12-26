@@ -19,9 +19,43 @@ class Session extends ChangeNotifier {
   static const _kLocale = 'locale';
   static const _kUserCache = 'user_cache';
 
+  /// Vrai si la langue a été choisie à la main avant la connexion : elle gagne alors sur celle du compte.
+  static const _kLocaleChosen = 'locale_chosen';
+
+  /// Option empreinte, enregistrée par compte : elle survit à une déconnexion,
+  /// sans s'appliquer à une autre personne qui se connecte sur le même téléphone.
+  String get _kAppLock => 'app_lock_${user?['id']}';
+
   Json? user;
   String locale = 'fr';
   bool ready = false;
+
+  /// Option du Profil : demander l'empreinte (ou le code du téléphone) pour ouvrir l'app.
+  bool lockEnabled = false;
+
+  /// Vrai tant que l'écran verrouillé est affiché (voir app_lock.dart).
+  bool locked = false;
+
+  Future<void> setLockEnabled(bool value) async {
+    if (!loggedIn) return;
+    lockEnabled = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kAppLock, value);
+    notifyListeners();
+  }
+
+  /// Verrouille l'app (retour après un moment en arrière-plan), seulement si l'option est active.
+  void lockNow() {
+    if (!lockEnabled || !loggedIn || locked) return;
+    locked = true;
+    notifyListeners();
+  }
+
+  void unlock() {
+    if (!locked) return;
+    locked = false;
+    notifyListeners();
+  }
 
   bool get loggedIn => user != null;
   bool get isProvider => user?['is_provider'] == true;
@@ -39,6 +73,7 @@ class Session extends ChangeNotifier {
   /// Droit à l'effacement : le serveur anonymise le compte, puis déconnexion locale.
   Future<void> deleteAccount() async {
     await api.post('/api/auth/me/delete/', {'confirm': true});
+    await (await SharedPreferences.getInstance()).remove(_kAppLock);
     await api.clearTokens();
     await _clearUser();
   }
@@ -146,6 +181,9 @@ class Session extends ChangeNotifier {
         _useCachedUser(prefs);
       }
     }
+    // option empreinte : l'app s'ouvre verrouillée si un compte est connecté
+    lockEnabled = prefs.getBool(_kAppLock) ?? false;
+    locked = lockEnabled && user != null;
   }
 
   void _useCachedUser(SharedPreferences prefs) {
@@ -193,11 +231,19 @@ class Session extends ChangeNotifier {
     final tokens = data['tokens'] as Map;
     await api.saveTokens(tokens['access'] as String, tokens['refresh'] as String);
     user = (data['user'] as Map).cast<String, dynamic>();
+    // le code SMS vient de prouver l'identité : option retrouvée, mais pas de verrou tout de suite
+    final prefs = await SharedPreferences.getInstance();
+    lockEnabled = prefs.getBool(_kAppLock) ?? false;
+    locked = false;
+    // langue choisie sur l'écran de connexion : on la garde et on l'enregistre dans le compte ; sinon, celle du compte
+    final chosen = prefs.getBool(_kLocaleChosen) ?? false;
+    await prefs.remove(_kLocaleChosen);
     final serverLang = user!['language'] as String?;
-    if (serverLang == 'fr' || serverLang == 'ar' || serverLang == 'en') locale = serverLang!;
+    if (!chosen && (serverLang == 'fr' || serverLang == 'ar' || serverLang == 'en')) locale = serverLang!;
     await _savePrefs();
     await _cacheUser();
     notifyListeners();
+    if (chosen && serverLang != locale) await setLocale(locale);
   }
 
   Future<void> refreshUser() async {
@@ -209,9 +255,12 @@ class Session extends ChangeNotifier {
   Future<void> setLocale(String value) async {
     locale = value;
     await _savePrefs();
+    if (!loggedIn) await (await SharedPreferences.getInstance()).setBool(_kLocaleChosen, true);
     notifyListeners();
     if (loggedIn) {
       try {
+        user = {...user!, 'language': value};
+        await _cacheUser();
         await api.patch('/api/auth/me/', {'language': value});
       } on ApiException {
         // la préférence locale suffit ; le serveur sera mis à jour plus tard
@@ -237,6 +286,9 @@ class Session extends ChangeNotifier {
 
   Future<void> _clearUser() async {
     user = null;
+    // plus de compte, plus de verrou ; le réglage reste enregistré et revient à la reconnexion
+    locked = false;
+    lockEnabled = false;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kUserCache);
     notifyListeners();

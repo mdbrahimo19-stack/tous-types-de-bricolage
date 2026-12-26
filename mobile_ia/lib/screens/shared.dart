@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
+import '../app_lock.dart';
 import '../config.dart';
 import '../l10n.dart';
 import '../location.dart';
@@ -402,8 +403,11 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
 
   String get _base => '/api/missions/${widget.missionId}';
 
-  Future<void> _do(String action, {Object? body, String? confirmKey}) async {
+  /// [payment] : demande l'empreinte avant d'envoyer (déclaration de paiement).
+  Future<void> _do(String action, {Object? body, String? confirmKey, bool payment = false}) async {
     if (confirmKey != null && !await confirmDialog(context, context.tr(confirmKey))) return;
+    if (!mounted) return;
+    if (payment && !await confirmPayment(context)) return;
     if (!mounted) return;
     final ok = await runAction(context, () => context.api.post('$_base/$action/', body));
     if (ok) _key.currentState?.reload();
@@ -572,13 +576,13 @@ class _MissionDetailScreenState extends State<MissionDetailScreen> {
             if (!isProvider && status == 'completed' && m['paid_at'] == null)
               FilledButton.icon(
                 icon: const Icon(Icons.payments),
-                onPressed: () => _do('pay'),
+                onPressed: () => _do('pay', payment: true),
                 label: Text(context.tr('i_paid')),
               ),
             if (isProvider && (status == 'completed' || status == 'paid') && m['payment_confirmed_by_provider'] != true)
               FilledButton.icon(
                 icon: const Icon(Icons.payments),
-                onPressed: () => _do('confirm-payment'),
+                onPressed: () => _do('confirm-payment', payment: true),
                 label: Text(context.tr('confirm_payment')),
               ),
             if (!isProvider && (status == 'completed' || status == 'paid') && !_reviewed)

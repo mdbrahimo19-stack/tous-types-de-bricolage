@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../app_lock.dart';
 import '../config.dart';
 import '../l10n.dart';
 import '../privacy.dart';
@@ -30,10 +31,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _workIncomplete = false;
   bool _docsIncomplete = false;
 
+  /// Le téléphone sait-il vérifier une empreinte / un code ? Sinon l'option n'est pas montrée.
+  late final Future<bool> _lockAvailable = AppLock.available();
+
   @override
   void initState() {
     super.initState();
     _check();
+  }
+
+  /// Activer demande d'abord l'empreinte : on vérifie qu'elle marche avant de verrouiller l'app.
+  Future<void> _toggleLock(bool value) async {
+    final session = context.session;
+    if (!value) {
+      await session.setLockEnabled(false);
+      return;
+    }
+    final result = await AppLock.confirm(context.tr('lock_reason'));
+    if (!mounted) return;
+    switch (result) {
+      case LockResult.ok:
+        await session.setLockEnabled(true);
+        if (mounted) showInfo(context, context.tr('lock_on'));
+      case LockResult.unavailable:
+        showInfo(context, context.tr('lock_unavailable'));
+      case LockResult.failed:
+        break; // annulé : rien ne change
+    }
   }
 
   /// Artisan : présentation, métiers et position de travail remplis ? pièces envoyées ?
@@ -122,6 +146,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
               selected: {session.locale},
               onSelectionChanged: (s) => session.setLocale(s.first),
             ),
+          ),
+          FutureBuilder<bool>(
+            future: _lockAvailable,
+            builder: (context, snap) => snap.data != true && !session.lockEnabled
+                ? const SizedBox.shrink()
+                : SwitchListTile(
+                    key: const Key('app_lock_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.fingerprint),
+                    title: Text(context.tr('lock_title')),
+                    subtitle: Text(context.tr('lock_sub')),
+                    value: session.lockEnabled,
+                    onChanged: _toggleLock,
+                  ),
           ),
           _tile(
             Icons.swap_horiz,

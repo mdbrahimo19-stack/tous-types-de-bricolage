@@ -3,12 +3,16 @@
     <!-- position GPS : la demande est envoyée aux bricoleurs les plus proches -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
-    <!-- usesCleartextTraffic : nécessaire en dev (Django en http://). À retirer en prod (HTTPS). -->
+    <!-- verrouillage facultatif par empreinte : l'empreinte reste dans le téléphone -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <!-- http:// permis seulement pour les essais : interdit tout seul si API_URL est en https (build.gradle.kts).
+         allowBackup=false : la session n'est pas copiée dans les sauvegardes du téléphone. -->
     <application
         android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:allowBackup="false"
+        android:usesCleartextTraffic="${allowCleartext}">
         <activity
             android:name=".MainActivity"
             android:exported="true"
