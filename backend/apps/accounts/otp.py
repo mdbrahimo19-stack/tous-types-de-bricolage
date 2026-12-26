@@ -82,13 +82,16 @@ def _sent_today() -> int:
 
 
 def daily_budget_reached() -> bool:
-    """Budget total de SMS du jour épuisé (toute l'application)."""
-    return _sent_today() >= settings.OTP_DAILY_BUDGET
+    """Plafond total de SMS du jour atteint (toute l'application). 0 = pas de plafond."""
+    return settings.OTP_DAILY_BUDGET > 0 and _sent_today() >= settings.OTP_DAILY_BUDGET
 
 
 def alert_if_budget_low():
     """Prévient l'équipe une fois par jour à 80 % du budget, puis une fois quand il est épuisé."""
-    sent, budget = _sent_today(), settings.OTP_DAILY_BUDGET
+    budget = settings.OTP_DAILY_BUDGET
+    if budget <= 0:
+        return  # pas de plafond choisi : pas d'alerte
+    sent = _sent_today()
     day = timezone.localdate().isoformat()
     for step, threshold, text in (
         ("80", math.ceil(budget * 0.8), "80 % du budget de SMS du jour sont utilisés"),

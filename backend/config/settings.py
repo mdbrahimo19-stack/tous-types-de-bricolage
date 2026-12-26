@@ -186,11 +186,12 @@ OTP_LENGTH = 6
 OTP_MAX_ATTEMPTS = 5
 # codes SMS par numéro et par heure (chaque SMS est payant) ; large en développement, pour les essais
 OTP_PER_PHONE_HOUR = int(os.getenv("OTP_PER_PHONE_HOUR", "50" if DEBUG else "5"))
-# contre le « pompage de SMS » : codes par numéro et par jour, codes jamais utilisés (7 jours),
-# et budget total du jour (au-delà : SMS inversé si configuré, sinon plus d'envoi jusqu'à minuit)
+# contre le « pompage de SMS » : limites PAR PERSONNE (numéro) : codes par jour, codes jamais utilisés (7 jours).
+# OTP_DAILY_BUDGET : plafond facultatif pour toute l'application (0 = pas de plafond, choix de l'équipe) ;
+# au-delà : SMS inversé si configuré, sinon plus d'envoi jusqu'à minuit
 OTP_PER_PHONE_DAY = int(os.getenv("OTP_PER_PHONE_DAY", "50" if DEBUG else "3"))
 OTP_UNUSED_MAX = int(os.getenv("OTP_UNUSED_MAX", "50" if DEBUG else "3"))
-OTP_DAILY_BUDGET = int(os.getenv("OTP_DAILY_BUDGET", "1000" if DEBUG else "30"))
+OTP_DAILY_BUDGET = int(os.getenv("OTP_DAILY_BUDGET", "0"))
 OTP_ALERT_EMAIL = os.getenv("OTP_ALERT_EMAIL", "")  # vide = PAYMENTS_NOTIFY_EMAIL
 # send = BRICOOL envoie le code | inbound = l'utilisateur envoie le code (docs/sms-inverse.md)
 OTP_MODE = os.getenv("OTP_MODE", "send")

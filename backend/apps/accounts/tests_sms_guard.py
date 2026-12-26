@@ -13,7 +13,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .models import DeviceToken, InboundVerification, PhoneOTP, User
 
 GUARD = dict(SMS_BACKEND="console", OTP_PER_PHONE_HOUR=50, OTP_PER_PHONE_DAY=3, OTP_UNUSED_MAX=3,
-             OTP_DAILY_BUDGET=1000, OTP_INBOUND_NUMBER="", OTP_INBOUND_SIGNING_KEY="",
+             OTP_DAILY_BUDGET=0, OTP_INBOUND_NUMBER="", OTP_INBOUND_SIGNING_KEY="",
              EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", OTP_ALERT_EMAIL="equipe@example.com",
              REST_FRAMEWORK={"DEFAULT_THROTTLE_CLASSES": [], "DEFAULT_THROTTLE_RATES": {}})
 
@@ -94,6 +94,12 @@ class SmsGuardTests(TestCase):
         wait = self.api.post("/api/auth/otp/inbound/verify/", {"token": r.data["token"], "accept_privacy": True},
                              format="json")
         self.assertEqual(wait.status_code, 202)
+
+    @override_settings(OTP_PER_PHONE_DAY=50)
+    def test_no_total_limit_by_default(self):
+        for i in range(40):  # 40 personnes différentes le même jour : toutes reçoivent leur code
+            self.assertEqual(self.ask(f"+2136610007{i:02d}").status_code, 200)
+        self.assertEqual(mail.outbox, [])  # pas de plafond, donc pas d'alerte
 
     def test_login_for_unknown_number_sends_nothing(self):
         self.assertEqual(self.ask(purpose="login").status_code, 404)
