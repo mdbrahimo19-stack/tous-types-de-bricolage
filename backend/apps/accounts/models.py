@@ -431,6 +431,28 @@ class AdminLoginFailure(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
 
+class InboundVerification(models.Model):
+    """Vérification par « SMS inversé » : l'utilisateur envoie le code (voir inbound.py)."""
+
+    phone = PhoneNumberField(_("téléphone"))
+    purpose = models.CharField(max_length=20, choices=PhoneOTP.Purpose.choices)
+    code = models.CharField(max_length=6)  # affiché à l'utilisateur : inutile sans son téléphone
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(_("demandée le"), auto_now_add=True)
+    expires_at = models.DateTimeField(_("expire le"))
+    verified_at = models.DateTimeField(_("SMS reçu le"), null=True, blank=True)
+    consumed_at = models.DateTimeField(_("utilisée le"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("vérification par SMS reçu")
+        verbose_name_plural = _("vérifications par SMS reçu")
+        ordering = ("-created_at",)
+        indexes = [models.Index(fields=["phone", "code"], name="sms_recu_idx")]
+
+    def __str__(self):
+        return f"SMS reçu {self.phone} ({self.purpose})"
+
+
 class DeviceToken(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="devices")
     token = models.CharField(max_length=255, unique=True)

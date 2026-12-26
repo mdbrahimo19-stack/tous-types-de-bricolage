@@ -35,6 +35,15 @@ class OTPVerifySerializer(serializers.Serializer):
     longitude = serializers.FloatField(required=False, allow_null=True, min_value=-180, max_value=180)
 
 
+class InboundVerifySerializer(OTPVerifySerializer):
+    """SMS inversé : mêmes données d'inscription, mais numéro et objet viennent de la vérification."""
+
+    phone = None
+    code = None
+    purpose = None
+    token = serializers.CharField(max_length=100)
+
+
 class ProviderProfileSerializer(serializers.ModelSerializer):
     is_verified = serializers.BooleanField(read_only=True)
 

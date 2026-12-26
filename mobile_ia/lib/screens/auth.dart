@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
 import '../flavor.dart';
@@ -12,6 +15,20 @@ import '../widgets/floating_services.dart';
 
 /// Langues proposées, chacune écrite dans sa propre langue.
 const _languageNames = [('fr', 'Français'), ('ar', 'العربية'), ('en', 'English')];
+
+/// SMS inversé : lien qui ouvre l'application SMS avec le message déjà écrit pour le numéro BRICOOL.
+Uri inboundSmsUri(Map<String, dynamic> inbound) => Uri.parse(
+  'sms:${inbound['send_to']}?body=${Uri.encodeComponent('${inbound['sms_body']}')}',
+);
+
+/// Heure utilisée par l'attente du SMS inversé (remplacée dans les tests).
+@visibleForTesting
+DateTime Function() otpClock = DateTime.now;
+
+/// Ouvre l'application SMS (remplacée dans les tests).
+@visibleForTesting
+Future<bool> Function(Uri) openSmsApp =
+    (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 
 /// Étape 1 : numéro de téléphone. Connexion si le compte existe, sinon inscription.
 class PhoneScreen extends StatefulWidget {
@@ -37,20 +54,24 @@ class _PhoneScreenState extends State<PhoneScreen> {
     setState(() => _busy = true);
     try {
       String purpose = 'login';
-      String? debugCode;
+      Map<String, dynamic> otp;
       try {
-        debugCode = await session.requestOtp(phone, 'login');
+        otp = await session.requestOtp(phone, 'login');
       } on ApiException catch (e) {
         if (!e.isNotFound) rethrow;
         purpose = 'registration'; // aucun compte : on inscrit
-        debugCode = await session.requestOtp(phone, 'registration');
+        otp = await session.requestOtp(phone, 'registration');
       }
       if (!mounted) return;
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              OtpScreen(phone: phone, purpose: purpose, debugCode: debugCode),
+          builder: (_) => OtpScreen(
+            phone: phone,
+            purpose: purpose,
+            debugCode: otp['debug_code'] as String?,
+            inbound: otp['mode'] == 'inbound' ? otp : null,
+          ),
         ),
       );
     } catch (e) {
@@ -361,11 +382,16 @@ class OtpScreen extends StatefulWidget {
     required this.phone,
     required this.purpose,
     this.debugCode,
+    this.inbound,
   });
 
   final String phone;
   final String purpose;
   final String? debugCode;
+
+  /// « SMS inversé » : token, code, send_to, sms_body, expires_in. L'utilisateur envoie alors
+  /// lui-même le code au numéro BRICOOL. Null = le code est envoyé par BRICOOL.
+  final Map<String, dynamic>? inbound;
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
@@ -379,6 +405,151 @@ class _OtpScreenState extends State<OtpScreen> {
   bool _privacyAccepted = false;
   bool _termsAccepted = false;
   CommuneChoice? _commune;
+
+  // --- SMS inversé
+  static const _hintAfter = Duration(seconds: 30);
+  Timer? _timer;
+  DateTime? _deadline;
+  DateTime? _waitingSince;
+  bool _checking = false;
+  bool _expired = false;
+
+  bool get _isInbound => widget.inbound != null;
+  bool get _waiting => _waitingSince != null;
+  bool get _showHint =>
+      _waiting && otpClock().difference(_waitingSince!) >= _hintAfter;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isInbound) {
+      final seconds = widget.inbound!['expires_in'] as int? ?? 600;
+      _deadline = otpClock().add(Duration(seconds: seconds));
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _code.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _submit() => context.read<Session>().verifyOtp(
+    phone: widget.phone,
+    code: _code.text.trim(),
+    purpose: widget.purpose,
+    inboundToken: widget.inbound?['token'] as String?,
+    fullName: _name.text.trim(),
+    acceptPrivacy: _privacyAccepted,
+    acceptClientTerms: _termsAccepted,
+    communeId: _commune?.id,
+    latitude: _commune?.fix?.latitude,
+    longitude: _commune?.fix?.longitude,
+  );
+
+  /// Ouvre l'application SMS avec le message déjà écrit, puis attend sa réception.
+  Future<void> _sendInbound() async {
+    setState(() => _waitingSince ??= otpClock());
+    _timer ??= Timer.periodic(const Duration(seconds: 3), (_) => _check());
+    var opened = false;
+    try {
+      opened = await openSmsApp(inboundSmsUri(widget.inbound!));
+    } catch (_) {
+      // pas d'application SMS : l'utilisateur envoie le code affiché lui-même
+    }
+    if (!opened && mounted) showInfo(context, context.tr('inbound_failed'));
+  }
+
+  Future<void> _check() async {
+    if (_checking || !mounted) return;
+    if (otpClock().isAfter(_deadline!)) {
+      _stopWaiting();
+      return;
+    }
+    setState(() {}); // fait apparaître le conseil après 30 secondes
+    _checking = true;
+    try {
+      final done = await _submit();
+      if (done && mounted) {
+        _timer?.cancel();
+        Navigator.of(context).popUntil((r) => r.isFirst);
+      }
+    } on ApiException catch (e) {
+      // un refus (4xx) est définitif ; réseau coupé ou serveur occupé : on réessaie
+      final status = e.status ?? 0;
+      if (mounted && status >= 400 && status < 500 && status != 429) {
+        _stopWaiting();
+        showError(context, e);
+      }
+    } catch (_) {
+      // erreur passagère : nouvelle tentative dans 3 secondes
+    } finally {
+      _checking = false;
+    }
+  }
+
+  void _stopWaiting() {
+    _timer?.cancel();
+    setState(() {
+      _waitingSince = null;
+      _expired = true;
+    });
+  }
+
+  List<Widget> _inboundHeader(BuildContext context) => [
+    Text(context.tr('inbound_help', {'phone': widget.phone})),
+    const SizedBox(height: 16),
+    Center(
+      child: SelectableText(
+        '${widget.inbound!['sms_body']}',
+        textDirection: TextDirection.ltr,
+        style: Theme.of(context).textTheme.headlineMedium,
+      ),
+    ),
+    const SizedBox(height: 8),
+    Center(
+      child: Text(
+        context.tr('inbound_to', {'number': widget.inbound!['send_to']}),
+      ),
+    ),
+    const SizedBox(height: 20),
+  ];
+
+  List<Widget> _inboundActions(BuildContext context) => [
+    if (_expired)
+      Text(
+        context.tr('inbound_expired'),
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      )
+    else
+      FilledButton.icon(
+        onPressed: _verify,
+        icon: const Icon(Icons.sms),
+        label: Text(
+          context.tr(_waiting ? 'inbound_send_again' : 'inbound_send'),
+        ),
+      ),
+    if (_waiting) ...[
+      const SizedBox(height: 20),
+      const LinearProgressIndicator(),
+      const SizedBox(height: 8),
+      Text(context.tr('inbound_waiting'), textAlign: TextAlign.center),
+    ],
+    if (_showHint) ...[
+      const SizedBox(height: 12),
+      Text(
+        context.tr('inbound_check_number', {'phone': widget.phone}),
+        textAlign: TextAlign.center,
+      ),
+    ],
+    if (_showHint || _expired)
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: Text(context.tr('inbound_fix_number')),
+      ),
+  ];
 
   bool get _isRegistration => widget.purpose == 'registration';
 
@@ -396,19 +567,10 @@ class _OtpScreenState extends State<OtpScreen> {
       showInfo(context, context.tr('client_terms_required_msg'));
       return;
     }
+    if (_isInbound) return _sendInbound();
     setState(() => _busy = true);
     final ok = await runAction(context, () async {
-      await context.read<Session>().verifyOtp(
-        phone: widget.phone,
-        code: _code.text.trim(),
-        purpose: widget.purpose,
-        fullName: _name.text.trim(),
-        acceptPrivacy: _privacyAccepted,
-        acceptClientTerms: _termsAccepted,
-        communeId: _commune?.id,
-        latitude: _commune?.fix?.latitude,
-        longitude: _commune?.fix?.longitude,
-      );
+      await _submit();
     });
     if (!mounted) return;
     setState(() => _busy = false);
@@ -428,27 +590,31 @@ class _OtpScreenState extends State<OtpScreen> {
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            Text(context.tr('otp_sent_to', {'phone': widget.phone})),
-            if (widget.debugCode != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                context.tr('dev_code', {'code': widget.debugCode}),
-                style: const TextStyle(color: Colors.deepOrange),
+            if (_isInbound)
+              ..._inboundHeader(context)
+            else ...[
+              Text(context.tr('otp_sent_to', {'phone': widget.phone})),
+              if (widget.debugCode != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  context.tr('dev_code', {'code': widget.debugCode}),
+                  style: const TextStyle(color: Colors.deepOrange),
+                ),
+              ],
+              const SizedBox(height: 20),
+              TextFormField(
+                controller: _code,
+                keyboardType: TextInputType.number,
+                textDirection: TextDirection.ltr,
+                maxLength: 6,
+                decoration: InputDecoration(
+                  labelText: context.tr('otp_code'),
+                  prefixIcon: const Icon(Icons.sms),
+                ),
+                validator: (v) =>
+                    (v ?? '').trim().length < 4 ? context.tr('required') : null,
               ),
             ],
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _code,
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              maxLength: 6,
-              decoration: InputDecoration(
-                labelText: context.tr('otp_code'),
-                prefixIcon: const Icon(Icons.sms),
-              ),
-              validator: (v) =>
-                  (v ?? '').trim().length < 4 ? context.tr('required') : null,
-            ),
             if (_isRegistration) ...[
               TextFormField(
                 controller: _name,
@@ -479,16 +645,19 @@ class _OtpScreenState extends State<OtpScreen> {
                 ),
             ],
             const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _busy ? null : _verify,
-              child: _busy
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(context.tr('verify')),
-            ),
+            if (_isInbound)
+              ..._inboundActions(context)
+            else
+              FilledButton(
+                onPressed: _busy ? null : _verify,
+                child: _busy
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(context.tr('verify')),
+              ),
           ],
         ),
       ),

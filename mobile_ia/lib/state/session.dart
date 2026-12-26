@@ -192,15 +192,19 @@ class Session extends ChangeNotifier {
   }
 
   /// Renvoie le code OTP en mode développement (DEBUG côté Django), sinon null.
-  Future<String?> requestOtp(String phone, String purpose) async {
+  /// En mode « SMS inversé », la réponse contient `mode: inbound`, le code à envoyer et le jeton.
+  Future<Map<String, dynamic>> requestOtp(String phone, String purpose) async {
     final data = await api.post('/api/auth/otp/request/', {'phone': phone, 'purpose': purpose}) as Map;
-    return data['debug_code'] as String?;
+    return data.cast<String, dynamic>();
   }
 
-  Future<void> verifyOtp({
+  /// Renvoie true une fois connecté. Avec [inboundToken] (SMS inversé), renvoie false tant que
+  /// le serveur n'a pas reçu le SMS.
+  Future<bool> verifyOtp({
     required String phone,
     required String code,
     required String purpose,
+    String? inboundToken,
     String fullName = '',
     bool acceptPrivacy = false,
     bool acceptClientTerms = false,
@@ -208,10 +212,16 @@ class Session extends ChangeNotifier {
     double? latitude,
     double? longitude,
   }) async {
-    final data = await api.post('/api/auth/otp/verify/', {
-      'phone': phone,
-      'code': code,
-      'purpose': purpose,
+    final path = inboundToken == null
+        ? '/api/auth/otp/verify/'
+        : '/api/auth/otp/inbound/verify/';
+    final data = await api.post(path, {
+      if (inboundToken == null) ...{
+        'phone': phone,
+        'code': code,
+        'purpose': purpose,
+      } else
+        'token': inboundToken,
       // consentement explicite (case cochée) : obligatoire à l'inscription
       if (acceptPrivacy) 'accept_privacy': true,
       if (acceptClientTerms) 'accept_client_terms': true,
@@ -228,6 +238,7 @@ class Session extends ChangeNotifier {
         },
       },
     }) as Map;
+    if (data['tokens'] == null) return false;
     final tokens = data['tokens'] as Map;
     await api.saveTokens(tokens['access'] as String, tokens['refresh'] as String);
     user = (data['user'] as Map).cast<String, dynamic>();
@@ -244,6 +255,7 @@ class Session extends ChangeNotifier {
     await _cacheUser();
     notifyListeners();
     if (chosen && serverLang != locale) await setLocale(locale);
+    return true;
   }
 
   Future<void> refreshUser() async {
