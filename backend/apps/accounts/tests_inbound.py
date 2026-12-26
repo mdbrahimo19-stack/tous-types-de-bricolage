@@ -115,7 +115,7 @@ class InboundTests(TestCase):
         self.assertEqual(r.status_code, 503)
 
     def test_disabled_mode(self):
-        with override_settings(OTP_MODE="send"):
+        with override_settings(OTP_MODE="send", OTP_INBOUND_SIGNING_KEY=""):
             self.assertEqual(self.sms(PHONE, "BRICOOL 123456"), 404)
 
     def test_simulation_only_in_debug(self):

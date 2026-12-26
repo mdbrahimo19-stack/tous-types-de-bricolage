@@ -209,7 +209,7 @@ def purge(now=None, dry_run=False):
     Notification = _model("marketplace.Notification")
     User = _model("accounts.User")
 
-    otps = PhoneOTP.objects.filter(created_at__lt=now - timedelta(days=1))
+    otps = PhoneOTP.objects.filter(created_at__lt=now - timedelta(days=8))  # 7 jours contre les abus
     notifications = Notification.objects.filter(created_at__lt=now - timedelta(days=180))
     # statistiques de fréquentation : gardées 13 mois (comparaison d'une année sur l'autre)
     _model("accounts.DailyVisit").objects.filter(day__lt=(now - timedelta(days=400)).date()).delete()

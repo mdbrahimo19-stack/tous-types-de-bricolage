@@ -10,7 +10,9 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from . import inbound, privacy, verification
 from .models import ContactMessage, ProviderDocument, User
-from .otp import issue_otp, seconds_before_next_otp, verify_otp
+from .otp import (
+    alert_if_budget_low, daily_budget_reached, is_algerian_mobile, issue_otp, seconds_before_next_otp, verify_otp,
+)
 from .site_en import CATEGORY_NAMES_EN, SITE_TEXT_EN, category_name
 from .sms import SMSError
 from .serializers import (
@@ -88,9 +90,10 @@ class OTPRequestView(APIView):
                 {"detail": "Aucun compte associé à ce numéro."}, status=status.HTTP_404_NOT_FOUND
             )
 
+        if not is_algerian_mobile(phone):
+            raise ValidationError({"phone": ["Utilisez un numéro de mobile algérien (05, 06 ou 07)."]})
+
         if settings.OTP_MODE == "inbound":
-            if str(phone.country_code) != "213":
-                raise ValidationError({"phone": ["Utilisez un numéro de téléphone algérien."]})
             try:
                 return Response(inbound.start(phone, purpose))
             except inbound.InboundNotConfigured:
@@ -103,6 +106,17 @@ class OTPRequestView(APIView):
         if wait:
             raise Throttled(wait=wait)
 
+        if daily_budget_reached():
+            # budget du jour épuisé : l'utilisateur envoie lui-même le SMS (rien ne coûte à BRICOOL)
+            if inbound.configured():
+                return Response(inbound.start(phone, purpose))
+            alert_if_budget_low()
+            return Response(
+                {"detail": "Trop de demandes aujourd'hui. Réessayez demain, ou écrivez-nous depuis « Nous contacter ».",
+                 "code": "sms_budget"},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
         try:
             _, code = issue_otp(phone, purpose)
         except SMSError:
@@ -110,6 +124,7 @@ class OTPRequestView(APIView):
                 {"detail": "Envoi du SMS impossible pour le moment. Réessayez dans quelques minutes."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
+        alert_if_budget_low()
         payload = {"detail": "Code envoyé par SMS.", "expires_in": settings.OTP_TTL_SECONDS}
         if settings.OTP_EXPOSE_IN_RESPONSE:
             payload["debug_code"] = code  # uniquement en DEBUG
@@ -152,7 +167,7 @@ class InboundVerifyView(APIView):
         s = InboundVerifySerializer(data=request.data)
         s.is_valid(raise_exception=True)
         data = s.validated_data
-        verification = inbound.find(data["token"]) if settings.OTP_MODE == "inbound" else None
+        verification = inbound.find(data["token"]) if inbound.configured() else None
         if verification is None:
             return Response({"detail": "Code expiré. Recommencez."}, status=status.HTTP_400_BAD_REQUEST)
         if verification.purpose == "registration" and not data.get("accept_privacy"):
@@ -317,7 +332,7 @@ _SITE_TEXT = {
             {"q": "Comment se passe le paiement ?", "a": "Vous payez l'artisan directement, en espèces, à la fin du travail."},
             {"q": "Je suis artisan : comment rejoindre BRICOOL ?", "a": "Téléchargez BRICOOL, choisissez « Je suis professionnel », inscrivez-vous avec votre numéro et complétez votre profil : l'équipe valide votre compte."},
             {"q": "Mes données sont-elles protégées ?", "a": "Oui, conformément à la loi 18-07. Votre numéro n'est partagé qu'après l'acceptation d'un devis."},
-            {"q": "Mon compte est-il protégé si on me prend mon téléphone ?", "a": "Vous pouvez demander votre empreinte (ou le code de votre téléphone) à chaque ouverture de BRICOOL, dans votre Profil. Chaque paiement de points la demande aussi. Votre empreinte reste dans votre téléphone : BRICOOL ne la reçoit jamais."},
+            {"q": "Mon compte est-il protégé si on me prend mon téléphone ?", "a": "Le code SMS sert surtout à l'installation. Juste après, BRICOOL vous propose votre empreinte (ou le code de votre téléphone) : elle suffit ensuite pour ouvrir l'application, et elle est demandée à chaque paiement de points. Votre empreinte reste dans votre téléphone : BRICOOL ne la reçoit jamais. Téléphone perdu ou volé ? Écrivez-nous : nous le déconnectons à distance."},
         ],
         "privacy": "Politique de confidentialité", "legal_label": "Informations légales",
         "terms_client": "Conditions des clients", "terms_pro": "Conditions des professionnels",
@@ -375,7 +390,7 @@ _SITE_TEXT = {
             {"q": "كيف يتم الدفع؟", "a": "تدفع للحرفي مباشرة، نقداً، عند انتهاء العمل."},
             {"q": "أنا حرفي: كيف أنضم إلى BRICOOL؟", "a": "حمّل BRICOOL، اختر «أنا مهني»، سجّل برقمك وأكمل ملفك: يقوم الفريق بتفعيل حسابك."},
             {"q": "هل معطياتي محمية؟", "a": "نعم، طبقاً للقانون 18-07. لا يُشارك رقمك إلا بعد قبول عرض سعر."},
-            {"q": "هل حسابي محمي إذا أخذ أحد هاتفي؟", "a": "يمكنك طلب بصمتك (أو رمز هاتفك) عند كل فتح لـ BRICOOL، من ملفك الشخصي. ويُطلب ذلك أيضاً عند كل دفع للنقاط. تبقى بصمتك في هاتفك: لا يستلمها BRICOOL أبداً."},
+            {"q": "هل حسابي محمي إذا أخذ أحد هاتفي؟", "a": "رمز SMS يُستعمل أساساً عند التثبيت. بعده مباشرة، يقترح عليك BRICOOL بصمتك (أو رمز هاتفك): تكفي بعد ذلك لفتح التطبيق، وتُطلب عند كل دفع للنقاط. تبقى بصمتك في هاتفك: لا يستلمها BRICOOL أبداً. هاتف ضائع أو مسروق؟ راسلنا: نقوم بفصله عن بُعد."},
         ],
         "privacy": "سياسة الخصوصية", "legal_label": "معلومات قانونية",
         "terms_client": "شروط الزبائن", "terms_pro": "شروط المهنيين",

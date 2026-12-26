@@ -87,7 +87,7 @@ et demandes. Quand vous vous déconnectez, cet identifiant est effacé de notre 
 <h2>6. Durée de conservation</h2>
 <ul>
 <li>Compte : tant qu'il est actif, puis suppression ou anonymisation à votre demande ou après {{ retention_years }} ans d'inactivité.</li>
-<li>Codes SMS : quelques minutes (usage unique), puis effacés.</li>
+<li>Codes SMS : utilisables quelques minutes (usage unique). Le code brouillé, le numéro et la date sont gardés 7 jours pour bloquer les abus (codes demandés en masse sans être utilisés), puis effacés.</li>
 <li>Images des pièces d'un artisan : effacées {{ document_days }} jours après notre décision, ou dès la suppression du compte. Nous gardons seulement le type de pièce, le résultat et la date.</li>
 <li>Messages « Nous contacter » : un an. Artisans favoris : jusqu'à ce que vous les retiriez.</li>
 <li>Empreinte du téléphone : effacée à la suppression du compte.</li>
@@ -169,7 +169,7 @@ nous ne vous le demanderons jamais.</p>
 {% endif %}<p>{{ transfer_text_ar }}</p>
 
 <h2>6. مدة الاحتفاظ</h2>
-<p>طالما الحساب نشط، ثم الحذف أو إخفاء الهوية بطلب منك أو بعد {{ retention_years }} سنوات من عدم النشاط. رموز SMS تُحذف بعد دقائق.
+<p>طالما الحساب نشط، ثم الحذف أو إخفاء الهوية بطلب منك أو بعد {{ retention_years }} سنوات من عدم النشاط. رموز SMS صالحة لبضع دقائق (استعمال واحد). يُحفظ الرمز مشفّراً مع الرقم والتاريخ 7 أيام لمنع التحايل (طلب رموز كثيرة دون استعمالها)، ثم يُحذف.
 تُحذف صور وثائق الحرفي بعد {{ document_days }} يوماً من قرارنا أو فور حذف الحساب، ولا نحتفظ إلا بنوع الوثيقة والنتيجة والتاريخ.
 تُحفظ رسائل « اتصل بنا » سنة واحدة، والحرفيون المفضلون إلى أن تزيلهم. تُحذف بصمة الهاتف عند حذف الحساب. وتبقى المهام والإجابات بعد الموعد والتبليغات محفوظة بعد حذف الحساب، دون اسمك ولا رقمك.</p>
 
@@ -256,7 +256,7 @@ of your messages and requests. When you log out, this identifier is erased from 
 <h2>6. Retention period</h2>
 <ul>
 <li>Account: as long as it is active, then deleted or anonymised at your request or after {{ retention_years }} years of inactivity.</li>
-<li>SMS codes: a few minutes (single use), then erased.</li>
+<li>SMS codes: usable for a few minutes (single use). The scrambled code, the number and the date are kept for 7 days to block abuse (codes requested in bulk and never used), then erased.</li>
 <li>Images of a professional's documents: erased {{ document_days }} days after our decision, or as soon as the account is deleted. We only keep the type of document, the result and the date.</li>
 <li>“Contact us” messages: one year. Favourite professionals: until you remove them.</li>
 <li>Phone fingerprint: erased when the account is deleted.</li>

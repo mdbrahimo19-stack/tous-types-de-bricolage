@@ -39,9 +39,13 @@ def _hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def configured() -> bool:
+    return bool(settings.OTP_INBOUND_NUMBER and settings.OTP_INBOUND_SIGNING_KEY)
+
+
 def start(phone, purpose):
     """Prépare une vérification ; le jeton n'est connu que de l'appareil qui l'a demandée."""
-    if not (settings.OTP_INBOUND_NUMBER and settings.OTP_INBOUND_SIGNING_KEY):
+    if not configured():
         logger.error("OTP_MODE=inbound : OTP_INBOUND_NUMBER ou OTP_INBOUND_SIGNING_KEY est vide")
         raise InboundNotConfigured
     token = secrets.token_urlsafe(32)
@@ -114,7 +118,7 @@ def webhook(request):
 
     Le téléphone transmet TOUS ses SMS : ceux qui ne valident rien ne sont ni gardés ni journalisés.
     """
-    if settings.OTP_MODE != "inbound":
+    if not configured():  # ni SMS inversé, ni secours quand le budget de SMS est épuisé
         return HttpResponse(status=404)
     if not signature_ok(request.body, request.headers.get("X-Timestamp"), request.headers.get("X-Signature")):
         logger.warning("SMS reçu refusé : signature invalide")

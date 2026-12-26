@@ -187,14 +187,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               trailing: external),
           _tile(Icons.folder_shared_outlined, 'data_title', () => _open(const MyDataScreen()), sub: 'data_menu_sub'),
           const Divider(height: 32),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: Text(context.tr('logout'), style: const TextStyle(color: Colors.red)),
-            onTap: () async {
-              if (await confirmDialog(context, context.tr('logout_confirm'))) await session.logout();
-            },
-          ),
+          const LockAndLogoutTiles(),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.delete_forever_outlined, color: Colors.red.shade700),

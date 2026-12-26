@@ -37,6 +37,22 @@ class UserAdmin(BaseUserAdmin):
     list_filter = ("is_client", "is_provider", "phone_verified", "is_active", "is_staff")
     search_fields = ("phone", "full_name", "email")
     readonly_fields = ("date_joined", "last_login", "last_seen_at")
+    actions = ("logout_everywhere",)
+
+    @admin.action(description="Déconnecter tous les appareils (téléphone volé ou perdu)")
+    def logout_everywhere(self, request, queryset):
+        """Les connexions enregistrées ne marchent plus : un nouveau code SMS sera demandé partout.
+        La connexion en cours peut encore durer jusqu'à 30 minutes (durée d'un jeton d'accès)."""
+        from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
+
+        count = 0
+        for user in queryset:
+            for token in OutstandingToken.objects.filter(user=user):
+                BlacklistedToken.objects.get_or_create(token=token)
+            DeviceToken.objects.filter(user=user).delete()  # plus de notifications sur l'ancien téléphone
+            AuditLog.objects.create(actor=request.user, action="logout_everywhere", target_type="user", target_id=str(user.pk))
+            count += 1
+        self.message_user(request, f"{count} compte(s) déconnecté(s) de tous les appareils.")
     fieldsets = (
         (None, {"fields": ("phone", "password")}),
         ("Identité", {"fields": ("full_name", "email", "photo", "language")}),

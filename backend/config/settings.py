@@ -186,6 +186,12 @@ OTP_LENGTH = 6
 OTP_MAX_ATTEMPTS = 5
 # codes SMS par numéro et par heure (chaque SMS est payant) ; large en développement, pour les essais
 OTP_PER_PHONE_HOUR = int(os.getenv("OTP_PER_PHONE_HOUR", "50" if DEBUG else "5"))
+# contre le « pompage de SMS » : codes par numéro et par jour, codes jamais utilisés (7 jours),
+# et budget total du jour (au-delà : SMS inversé si configuré, sinon plus d'envoi jusqu'à minuit)
+OTP_PER_PHONE_DAY = int(os.getenv("OTP_PER_PHONE_DAY", "50" if DEBUG else "3"))
+OTP_UNUSED_MAX = int(os.getenv("OTP_UNUSED_MAX", "50" if DEBUG else "3"))
+OTP_DAILY_BUDGET = int(os.getenv("OTP_DAILY_BUDGET", "1000" if DEBUG else "30"))
+OTP_ALERT_EMAIL = os.getenv("OTP_ALERT_EMAIL", "")  # vide = PAYMENTS_NOTIFY_EMAIL
 # send = BRICOOL envoie le code | inbound = l'utilisateur envoie le code (docs/sms-inverse.md)
 OTP_MODE = os.getenv("OTP_MODE", "send")
 OTP_INBOUND_NUMBER = os.getenv("OTP_INBOUND_NUMBER", "")  # numéro de la puce qui reçoit
@@ -260,7 +266,7 @@ PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 
 # --- Protection des données (loi 18-07 modifiée par la loi 25-11) ---------------
 # Changer la version oblige chaque utilisateur à relire et accepter la politique.
-PRIVACY_POLICY_VERSION = os.environ.get("PRIVACY_POLICY_VERSION", "2026-12-18")
+PRIVACY_POLICY_VERSION = os.environ.get("PRIVACY_POLICY_VERSION", "2026-12-26")
 # conditions d'utilisation pour les professionnels : changer la date oblige chaque pro à relire et accepter
 PRO_TERMS_VERSION = os.environ.get("PRO_TERMS_VERSION", "2026-12-13")
 # conditions d'utilisation pour les clients : obligatoires pour publier une demande

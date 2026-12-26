@@ -66,7 +66,7 @@ class PrivacyRightsTests(TestCase):
         self.assertTrue(user.is_active)
 
     def test_purge_old_codes_and_inactive_accounts(self):
-        old = timezone.now() - timedelta(days=2)
+        old = timezone.now() - timedelta(days=9)  # codes gardés 7 jours contre les abus, puis effacés
         otp = PhoneOTP.objects.create(phone="+213661000904", code_hash="x", purpose="login", expires_at=old)
         PhoneOTP.objects.filter(pk=otp.pk).update(created_at=old)
         sleeper = make_user("+213661000905")

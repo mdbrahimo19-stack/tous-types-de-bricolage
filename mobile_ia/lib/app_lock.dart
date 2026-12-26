@@ -20,8 +20,14 @@ class AppLock {
   @visibleForTesting
   static Future<LockResult> Function(String reason)? debugConfirm;
 
+  /// Tests seulement : téléphone avec ou sans verrouillage.
+  @visibleForTesting
+  static bool? debugAvailable;
+
   /// Vrai si le téléphone sait vérifier l'identité (empreinte, visage ou code de verrouillage).
   static Future<bool> available() async {
+    final fake = debugAvailable;
+    if (fake != null) return fake;
     try {
       return await _auth.isDeviceSupported();
     } catch (_) {
@@ -59,6 +65,74 @@ Future<bool> confirmPayment(BuildContext context, {String? amount}) async {
   if (!context.mounted) return false;
   if (result == LockResult.failed) showInfo(context, context.tr('lock_pay_failed'));
   return result != LockResult.failed;
+}
+
+/// Juste après un code SMS : propose l'empreinte, une seule fois par compte sur ce téléphone.
+/// Ensuite, l'empreinte suffit pour ouvrir BRICOOL ; le SMS ne sert plus qu'à l'installation.
+Future<void> offerAppLock(BuildContext context) async {
+  final session = context.read<Session>();
+  if (!session.loggedIn || session.lockEnabled || await session.lockOfferDone()) return;
+  if (!await AppLock.available() || !context.mounted) return; // téléphone sans verrouillage : rien à proposer
+  final yes = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.fingerprint, size: 40),
+      title: Text(c.tr('lock_offer_title')),
+      content: Text(c.tr('lock_offer_body')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(c.tr('lock_offer_later'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(c.tr('lock_offer_yes'))),
+      ],
+    ),
+  );
+  await session.markLockOfferDone();
+  if (yes != true || !context.mounted) return;
+  final result = await AppLock.confirm(context.tr('lock_reason'));
+  if (!context.mounted) return;
+  switch (result) {
+    case LockResult.ok:
+      await session.setLockEnabled(true);
+      if (context.mounted) showInfo(context, context.tr('lock_on'));
+    case LockResult.unavailable:
+      showInfo(context, context.tr('lock_unavailable'));
+    case LockResult.failed:
+      break; // annulé : l'option reste disponible dans le Profil
+  }
+}
+
+/// Bas du Profil : « Verrouiller » (l'empreinte suffit pour revenir) si l'option est active,
+/// puis la vraie déconnexion, qui demandera un nouveau code SMS.
+class LockAndLogoutTiles extends StatelessWidget {
+  const LockAndLogoutTiles({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final session = context.watch<Session>();
+    return Column(
+      children: [
+        if (session.lockEnabled)
+          ListTile(
+            key: const Key('lock_now'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_outline),
+            title: Text(context.tr('lock_now')),
+            subtitle: Text(context.tr('lock_now_sub')),
+            onTap: session.lockNow,
+          ),
+        ListTile(
+          key: const Key('logout'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.logout, color: Colors.red),
+          title: Text(context.tr('logout'), style: const TextStyle(color: Colors.red)),
+          subtitle: session.lockEnabled ? Text(context.tr('logout_sub')) : null,
+          onTap: () async {
+            if (await confirmDialog(context, context.tr('logout_confirm'))) await session.logout();
+          },
+        ),
+      ],
+    );
+  }
 }
 
 /// Posé au-dessus de toute l'app : écran verrouillé au démarrage et après 1 minute en arrière-plan.

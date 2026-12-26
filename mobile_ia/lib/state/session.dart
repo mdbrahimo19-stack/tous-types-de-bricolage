@@ -26,6 +26,15 @@ class Session extends ChangeNotifier {
   /// sans s'appliquer à une autre personne qui se connecte sur le même téléphone.
   String get _kAppLock => 'app_lock_${user?['id']}';
 
+  /// L'empreinte a déjà été proposée à ce compte sur ce téléphone (après un code SMS).
+  String get _kLockOffer => 'lock_offer_${user?['id']}';
+
+  Future<bool> lockOfferDone() async =>
+      (await SharedPreferences.getInstance()).getBool(_kLockOffer) ?? false;
+
+  Future<void> markLockOfferDone() async =>
+      (await SharedPreferences.getInstance()).setBool(_kLockOffer, true);
+
   Json? user;
   String locale = 'fr';
   bool ready = false;

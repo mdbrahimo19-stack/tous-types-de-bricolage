@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
+import '../app_lock.dart';
 import '../flavor.dart';
 import '../l10n.dart';
 import '../privacy.dart';
@@ -474,7 +475,8 @@ class _OtpScreenState extends State<OtpScreen> {
       final done = await _submit();
       if (done && mounted) {
         _timer?.cancel();
-        Navigator.of(context).popUntil((r) => r.isFirst);
+        await offerAppLock(context);
+        if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
       }
     } on ApiException catch (e) {
       // un refus (4xx) est définitif ; réseau coupé ou serveur occupé : on réessaie
@@ -574,7 +576,9 @@ class _OtpScreenState extends State<OtpScreen> {
     });
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) Navigator.of(context).popUntil((r) => r.isFirst);
+    if (!ok) return;
+    await offerAppLock(context);
+    if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   @override
